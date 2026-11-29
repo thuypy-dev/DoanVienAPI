@@ -19,7 +19,7 @@ import {
   DollarSign,
   TrendingUp,
   Clock,
-  Sparkles,
+  Award,
 } from 'lucide-react';
 
 export const DoanPhiManager: React.FC = () => {
@@ -243,8 +243,8 @@ export const DoanPhiManager: React.FC = () => {
         );
       case 'UyVienBCH':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-indigo-100 text-indigo-800">
-            <Sparkles className="w-3 h-3 text-indigo-600" /> UV BCH
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#EDF2FA] text-[#0A2540]">
+            <Award className="w-3 h-3 text-[#0047AB]" /> UV BCH
           </span>
         );
       default:
@@ -280,7 +280,7 @@ export const DoanPhiManager: React.FC = () => {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <div className="p-2 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl text-white shadow-md shadow-blue-500/20">
+            <div className="p-2 bg-[#0047AB] rounded-xl text-white shadow-md shadow-blue-500/20">
               <Wallet className="w-6 h-6" />
             </div>
             <div>
@@ -385,12 +385,12 @@ export const DoanPhiManager: React.FC = () => {
         <div className="p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Tỷ lệ hoàn thành</span>
-            <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+            <div className="p-2 rounded-xl bg-[#EDF2FA] text-[#0047AB]">
               <TrendingUp className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-bold text-indigo-700">
+            <div className="text-2xl font-bold text-[#0047AB]">
               {stats.tyLeHoanThanh} <span className="text-sm font-normal text-slate-500">%</span>
             </div>
             {/* Visual Progress Bar */}

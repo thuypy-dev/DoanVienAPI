@@ -1,0 +1,25 @@
+name: Deploy to NUC Server
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on:
+      group: NucServer
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: File .env GitHub Secret
+        env:
+          ENV_CONTENT: ${{ secrets.ENV_FILE }}
+        run: |
+          printf "%s\n" "$ENV_CONTENT" > .env
+          
+      - name: Deploy with Docker Compose
+        run: |
+          chmod +x deploy-nuc.sh
+          ./deploy-nuc.sh

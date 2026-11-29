@@ -8,7 +8,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using BCrypt.Net;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using DoanVienAPI.Data;
+using DoanVienAPI.Services;
+using Google.Apis.Auth;
 
 namespace DoanVienAPI.Controllers
 {
@@ -18,12 +22,19 @@ namespace DoanVienAPI.Controllers
     {
         private readonly AppDbContext _context;
         private readonly IConfiguration _configuration;
+        private readonly IEmailService _emailService;
+        private readonly ILogger<AuthController> _logger;
 
-        //  đọc chuỗi kết nối từ appsettings.json và key JWT
-        public AuthController(AppDbContext context, IConfiguration configuration)
+        public AuthController(
+            AppDbContext context, 
+            IConfiguration configuration,
+            IEmailService emailService,
+            ILogger<AuthController> logger)
         {
             _context = context;
             _configuration = configuration;
+            _emailService = emailService;
+            _logger = logger;
         }
 
         [HttpPost("login")]
@@ -35,45 +46,10 @@ namespace DoanVienAPI.Controllers
                 return BadRequest("Vui lòng nhập tài khoản và mật khẩu.");
             }
 
-            // Hỗ trợ tài khoản Admin đăng nhập qua API
-            if (model.Username == "admin" && model.Password == "123456")
-            {
-                var adminClaims = new List<Claim>
-                {
-                    new Claim(ClaimTypes.NameIdentifier, "0"),
-                    new Claim(ClaimTypes.Name, "Quản Trị Viên"),
-                    new Claim(ClaimTypes.Role, "Admin"),
-                    new Claim("MSSV", "ADMIN")
-                };
-
-                var jwtSettings = _configuration.GetSection("Jwt");
-                var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
-                var tokenDescriptor = new SecurityTokenDescriptor
-                {
-                    Subject = new ClaimsIdentity(adminClaims),
-                    Expires = DateTime.UtcNow.AddHours(30),
-                    Issuer = jwtSettings["Issuer"],
-                    Audience = jwtSettings["Audience"],
-                    SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-                };
-
-                var tokenHandler = new JwtSecurityTokenHandler();
-                var adminToken = tokenHandler.WriteToken(tokenHandler.CreateToken(tokenDescriptor));
-
-                return Ok(new
-                {
-                    Message = "Đăng nhập Admin thành công!",
-                    Token = adminToken,
-                    Role = "Admin",
-                    HoTen = "Quản Trị Viên",
-                    MSSV = "ADMIN"
-                });
-            }
-
             var sinhVien = await _context.SinhViens
-                .FirstOrDefaultAsync(sv => sv.MSSV == model.Username);
+                .FirstOrDefaultAsync(sv => sv.MSSV.ToLower() == model.Username.Trim().ToLower());
 
-            // 3. Kiểm tra thông tin (Logic xác thực)
+            // 2. Kiểm tra thông tin (Logic xác thực)
             if (sinhVien == null)
             {
                 return Unauthorized("Tài khoản không tồn tại."); // Mã 401
@@ -86,8 +62,12 @@ namespace DoanVienAPI.Controllers
                 return Unauthorized("Mật khẩu không đúng.");
             }
 
-            // 4. Nếu đăng nhập đúng -> Tạo Token
+            // 3. Nếu đăng nhập đúng -> Tạo Token
             var token = GenerateJwtToken(sinhVien);
+
+            var isCadre = (!string.IsNullOrEmpty(sinhVien.ChucVuDoan) && sinhVien.ChucVuDoan != "DoanVien") 
+                          || string.Equals(sinhVien.MSSV, "admin", StringComparison.OrdinalIgnoreCase);
+            var userRole = isCadre ? "Admin" : "SinhVien";
 
             return Ok(new
             {
@@ -95,7 +75,9 @@ namespace DoanVienAPI.Controllers
                 Token = token,
                 HoTen = sinhVien.HoTen,
                 MSSV = sinhVien.MSSV,
-                Lop = sinhVien.Lop
+                Lop = sinhVien.Lop,
+                ChucVuDoan = sinhVien.ChucVuDoan,
+                Role = userRole
             });
         }
         [HttpPost("register")]
@@ -140,17 +122,21 @@ namespace DoanVienAPI.Controllers
             var jwtSettings = _configuration.GetSection("Jwt");
             var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
 
+            var isCadre = (!string.IsNullOrEmpty(user.ChucVuDoan) && user.ChucVuDoan != "DoanVien") 
+                          || string.Equals(user.MSSV, "admin", StringComparison.OrdinalIgnoreCase);
+            var userRole = isCadre ? "Admin" : "SinhVien";
 
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.HoTen),
-                new Claim(ClaimTypes.Role, "SinhVien"),
+                new Claim(ClaimTypes.Role, userRole),
                 new Claim("MSSV", user.MSSV),
                 new Claim("Lop", user.Lop ?? ""),
                 new Claim("Khoa", user.Khoa ?? ""),
                 new Claim("DiemRL", user.DiemRenLuyenTichLuy.ToString()),
-                new Claim("Email", user.Email ?? "")
+                new Claim("Email", user.Email ?? ""),
+                new Claim("ChucVuDoan", user.ChucVuDoan ?? "DoanVien")
             };
 
             var tokenDescriptor = new SecurityTokenDescriptor
@@ -167,16 +153,265 @@ namespace DoanVienAPI.Controllers
 
             return tokenHandler.WriteToken(token);
         }
-        private async Task<bool> chanpassword(string mssv, string oldPassword, string newPassword)
+
+        // ==========================================
+        // 1. ĐỔI MẬT KHẨU (YÊU CẦU ĐĂNG NHẬP)
+        // ==========================================
+        [HttpPost("change-password")]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme + "," + CookieAuthenticationDefaults.AuthenticationScheme)]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordModel model)
         {
-            var sinhVien = await _context.SinhViens.FirstOrDefaultAsync(s => s.MSSV == mssv);
-            if (sinhVien == null) return false;
-            bool isValidOldPassword = BCrypt.Net.BCrypt.Verify(oldPassword, sinhVien.Password);
-            if (!isValidOldPassword) return false;
-            sinhVien.Password = BCrypt.Net.BCrypt.HashPassword(newPassword);
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var mssv = User.FindFirst("MSSV")?.Value;
+            if (string.IsNullOrEmpty(mssv))
+            {
+                return Unauthorized(new { message = "Không xác định được danh tính từ token đăng nhập." });
+            }
+
+            var sinhVien = await _context.SinhViens.FirstOrDefaultAsync(s => s.MSSV.ToLower() == mssv.ToLower());
+            if (sinhVien == null)
+            {
+                return NotFound(new { message = "Không tìm thấy thông tin sinh viên." });
+            }
+
+            bool isValidOldPassword = BCrypt.Net.BCrypt.Verify(model.OldPassword, sinhVien.Password);
+            if (!isValidOldPassword)
+            {
+                return BadRequest(new { message = "Mật khẩu hiện tại không chính xác!" });
+            }
+
+            sinhVien.Password = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
             _context.SinhViens.Update(sinhVien);
             await _context.SaveChangesAsync();
-            return true;
+
+            return Ok(new { message = "Đổi mật khẩu thành công!" });
+        }
+
+        // ==========================================
+        // 2. QUÊN MẬT KHẨU - GỬI MÃ OTP QUA EMAIL
+        // ==========================================
+        [HttpPost("forgot-password")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
+        {
+            if (string.IsNullOrWhiteSpace(model?.Identifier))
+            {
+                return BadRequest(new { message = "Vui lòng nhập Email hoặc Mã số sinh viên (MSSV)." });
+            }
+
+            var idTrimmed = model.Identifier.Trim();
+            var sinhVien = await _context.SinhViens
+                .FirstOrDefaultAsync(s => s.Email == idTrimmed || s.MSSV == idTrimmed);
+
+            if (sinhVien == null)
+            {
+                return NotFound(new { message = "Không tìm thấy tài khoản sinh viên tương ứng với thông tin đã nhập!" });
+            }
+
+            if (string.IsNullOrWhiteSpace(sinhVien.Email))
+            {
+                return BadRequest(new { message = "Tài khoản của bạn chưa cập nhật Email. Vui lòng liên hệ Văn phòng Đoàn để được cấp lại mật khẩu." });
+            }
+
+            // Vô hiệu hóa các mã OTP cũ chưa sử dụng
+            var oldOtps = await _context.PasswordResetOtps
+                .Where(o => o.Email == sinhVien.Email && !o.IsUsed)
+                .ToListAsync();
+            foreach (var old in oldOtps)
+            {
+                old.IsUsed = true;
+            }
+
+            // Sinh mã OTP 6 số ngẫu nhiên
+            var otpCode = Random.Shared.Next(100000, 999999).ToString();
+            var otpEntity = new PasswordResetOtp
+            {
+                Email = sinhVien.Email,
+                MSSV = sinhVien.MSSV,
+                OtpCode = otpCode,
+                ExpiryTime = DateTime.Now.AddMinutes(10),
+                IsUsed = false,
+                CreatedAt = DateTime.Now
+            };
+
+            _context.PasswordResetOtps.Add(otpEntity);
+            await _context.SaveChangesAsync();
+
+            // Gửi email
+            await _emailService.SendOtpEmailAsync(sinhVien.Email, sinhVien.HoTen, otpCode);
+
+            var maskedEmail = MaskEmail(sinhVien.Email);
+
+            return Ok(new
+            {
+                message = $"Mã xác thực OTP đã được gửi đến email {maskedEmail}. Mã có hiệu lực trong 10 phút.",
+                email = maskedEmail,
+                identifier = sinhVien.MSSV
+            });
+        }
+
+        // ==========================================
+        // 3. XÁC THỰC MÃ OTP
+        // ==========================================
+        [HttpPost("verify-otp")]
+        [AllowAnonymous]
+        public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpModel model)
+        {
+            if (string.IsNullOrWhiteSpace(model.Identifier) || string.IsNullOrWhiteSpace(model.OtpCode))
+            {
+                return BadRequest(new { message = "Vui lòng nhập đầy đủ thông tin và mã OTP." });
+            }
+
+            var idTrimmed = model.Identifier.Trim();
+            var sinhVien = await _context.SinhViens
+                .FirstOrDefaultAsync(s => s.Email == idTrimmed || s.MSSV == idTrimmed);
+
+            if (sinhVien == null)
+            {
+                return NotFound(new { message = "Không tìm thấy sinh viên tương ứng." });
+            }
+
+            var validOtp = await _context.PasswordResetOtps
+                .Where(o => o.Email == sinhVien.Email && o.OtpCode == model.OtpCode.Trim() && !o.IsUsed)
+                .OrderByDescending(o => o.CreatedAt)
+                .FirstOrDefaultAsync();
+
+            if (validOtp == null)
+            {
+                return BadRequest(new { message = "Mã xác thực OTP không chính xác!" });
+            }
+
+            if (validOtp.ExpiryTime < DateTime.Now)
+            {
+                return BadRequest(new { message = "Mã OTP đã hết hiệu lực (quá hạn 10 phút). Vui lòng yêu cầu gửi lại mã mới!" });
+            }
+
+            return Ok(new { success = true, message = "Mã OTP hợp lệ." });
+        }
+
+        // ==========================================
+        // 4. ĐẶT LẠI MẬT KHẨU MỚI BẰNG OTP
+        // ==========================================
+        [HttpPost("reset-password")]
+        [AllowAnonymous]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var idTrimmed = model.Identifier.Trim();
+            var sinhVien = await _context.SinhViens
+                .FirstOrDefaultAsync(s => s.Email == idTrimmed || s.MSSV == idTrimmed);
+
+            if (sinhVien == null)
+            {
+                return NotFound(new { message = "Không tìm thấy tài khoản sinh viên tương ứng." });
+            }
+
+            var validOtp = await _context.PasswordResetOtps
+                .Where(o => o.Email == sinhVien.Email && o.OtpCode == model.OtpCode.Trim() && !o.IsUsed)
+                .OrderByDescending(o => o.CreatedAt)
+                .FirstOrDefaultAsync();
+
+            if (validOtp == null || validOtp.ExpiryTime < DateTime.Now)
+            {
+                return BadRequest(new { message = "Mã xác thực OTP không đúng hoặc đã quá hạn!" });
+            }
+
+            // Đánh dấu mã đã sử dụng
+            validOtp.IsUsed = true;
+
+            // Cập nhật mật khẩu mới
+            sinhVien.Password = BCrypt.Net.BCrypt.HashPassword(model.NewPassword);
+            _context.SinhViens.Update(sinhVien);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Đặt lại mật khẩu thành công! Bạn có thể sử dụng mật khẩu mới để đăng nhập." });
+        }
+
+        // ==========================================
+        // 5. ĐĂNG NHẬP BẰNG GOOGLE OAUTH
+        // ==========================================
+        [HttpPost("google-login")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginModel model)
+        {
+            if (string.IsNullOrWhiteSpace(model?.IdToken))
+            {
+                return BadRequest(new { message = "Thiếu IdToken từ Google." });
+            }
+
+            GoogleJsonWebSignature.Payload payload;
+            try
+            {
+                payload = await GoogleJsonWebSignature.ValidateAsync(model.IdToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Xác thực Google IdToken thất bại: {Message}", ex.Message);
+                return Unauthorized(new { message = "Mã xác thực Google không hợp lệ hoặc đã hết hạn!" });
+            }
+
+            if (payload == null || string.IsNullOrWhiteSpace(payload.Email))
+            {
+                return BadRequest(new { message = "Không thể lấy thông tin Email từ tài khoản Google của bạn." });
+            }
+
+            var googleEmail = payload.Email.Trim().ToLower();
+
+            // Kiểm tra Email Google đã được đăng ký trong hệ thống chưa
+            var sinhVien = await _context.SinhViens
+                .FirstOrDefaultAsync(s => s.Email != null && s.Email.ToLower() == googleEmail);
+
+            if (sinhVien == null)
+            {
+                return NotFound(new
+                {
+                    message = $"Email '{payload.Email}' chưa được liên kết với bất kỳ tài khoản sinh viên nào trong hệ thống! Vui lòng Đăng ký tài khoản trước.",
+                    email = payload.Email,
+                    name = payload.Name
+                });
+            }
+
+            // Cập nhật avatar nếu sinh viên chưa có
+            if (string.IsNullOrEmpty(sinhVien.AvatarUrl) && !string.IsNullOrEmpty(payload.Picture))
+            {
+                sinhVien.AvatarUrl = payload.Picture;
+                await _context.SaveChangesAsync();
+            }
+
+            // Cấp JWT Token hệ thống
+            var token = GenerateJwtToken(sinhVien);
+
+            return Ok(new
+            {
+                Message = "Đăng nhập bằng Google thành công!",
+                Token = token,
+                HoTen = sinhVien.HoTen,
+                MSSV = sinhVien.MSSV,
+                Lop = sinhVien.Lop,
+                ChucVuDoan = sinhVien.ChucVuDoan
+            });
+        }
+
+        private string MaskEmail(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains('@')) return email;
+            var parts = email.Split('@');
+            var name = parts[0];
+            var domain = parts[1];
+
+            if (name.Length <= 2)
+            {
+                return name + "***@" + domain;
+            }
+            return name.Substring(0, 2) + new string('*', Math.Max(1, name.Length - 4)) + name.Substring(Math.Max(2, name.Length - 2)) + "@" + domain;
         }
 
     }

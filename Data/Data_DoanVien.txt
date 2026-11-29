@@ -1,0 +1,55 @@
+=== HỆ THỐNG KIẾN THỨC ĐOÀN THANH NIÊN - TRỢ LÝ ẢO HỖ TRỢ ĐOÀN VIÊN ===
+
+1. QUY ĐỊNH ĐOÀN PHÍ
+- Mức đóng đoàn phí: 2.000 VNĐ / tháng (tương đương 24.000 VNĐ / năm học đối với sinh viên).
+- Hình thức nộp:
+  + Nộp trực tuyến qua ứng dụng Quản lý Đoàn viên (mục Đoàn phí).
+  + Nộp trực tiếp cho Bí thư Chi đoàn hoặc Ban Chấp hành Chi đoàn lớp.
+- Thời hạn nộp: Nộp theo từng học kỳ hoặc nộp trọn gói cả năm học vào đầu năm.
+- Chế tài nợ đoàn phí:
+  + Nợ đoàn phí quá 3 tháng: Bí thư chi đoàn gửi thông báo nhắc nhở.
+  + Nợ đoàn phí cả năm học: Không đủ điều kiện xét phân loại Đoàn viên Xuất sắc và không được khen thưởng công tác Đoàn.
+
+2. QUẢN LÝ SỔ ĐOÀN & HỒ SƠ ĐOÀN VIÊN
+- Tiếp nhận sổ đoàn đầu khóa (Sinh viên năm nhất):
+  + Đoàn viên nộp sổ đoàn cho Bí thư Chi đoàn lớp hoặc Văn phòng Đoàn trường trong vòng 30 ngày kể từ ngày nhập học.
+  + Hồ sơ gồm: Sổ đoàn viên (có dấu giáp lai, nhận xét chuyển sinh hoạt đoàn từ trường THPT hoặc đơn vị cũ), Thẻ đoàn viên (nếu có).
+- Rút sổ đoàn khi tốt nghiệp hoặc chuyển trường:
+  + Điều kiện: Hoàn thành đầy đủ nghĩa vụ đoàn phí và không vi phạm kỷ luật.
+  + Thủ tục: Nộp phiếu yêu cầu rút sổ đoàn trên ứng dụng di động hoặc web Đoàn viên, sau đó nhận sổ trực tiếp tại Văn phòng Đoàn vào thứ 3 và thứ 5 hàng tuần.
+- Mất sổ đoàn:
+  + Đoàn viên viết bản tường trình mất sổ đoàn, có xác nhận của Bí thư Chi đoàn.
+  + Nộp đơn xin cấp lại sổ đoàn tại Văn phòng Đoàn trường để làm thủ tục xác minh hồ sơ và cấp lại sổ mới.
+
+3. ĐIỂM RÈN LUYỆN & THAM GIA HOẠT ĐỘNG PHONG TRÀO
+- Đăng ký và tham gia hoạt động:
+  + Xem danh sách hoạt động sắp diễn ra trên trang chủ ứng dụng hoặc web.
+  + Bấm Đăng ký tham gia trước khi hết hạn đăng ký.
+- Điểm danh (Check-in / Check-out):
+  + Quét mã QR do Ban tổ chức cung cấp tại sự kiện bằng tính năng Check-in trên ứng dụng di động.
+- Cập nhật điểm rèn luyện:
+  + Điểm hoạt động sẽ được tự động cộng vào hồ sơ sinh viên sau khi Ban tổ chức xác nhận danh sách (trong vòng 24 - 48 giờ sau sự kiện).
+- Khiếu nại điểm rèn luyện:
+  + Nếu đã tham gia và quét mã nhưng chưa được ghi nhận, gửi phản ánh trên ứng dụng kèm ảnh minh chứng tham gia trong vòng 3 ngày kể từ ngày kết thúc hoạt động.
+
+4. TIÊU CHUẨN XẾP LOẠI ĐOÀN VIÊN CUỐI NĂM
+- Đoàn viên Xuất sắc:
+  + Điểm rèn luyện cả năm đạt từ 80 điểm trở lên.
+  + Tham gia tối thiểu 80% các buổi sinh hoạt chi đoàn và phong trào tình nguyện.
+  + Hoàn thành 100% nghĩa vụ đóng đoàn phí.
+  + Gương mẫu chấp hành pháp luật và nội quy của nhà trường.
+- Đoàn viên Khá:
+  + Điểm rèn luyện từ 65 đến 79 điểm.
+  + Đóng đoàn phí đầy đủ, tham gia tối thiểu 65% hoạt động.
+- Đoàn viên Trung bình:
+  + Điểm rèn luyện từ 50 đến 64 điểm, hoặc còn nợ đoàn phí.
+- Đoàn viên Yếu kém:
+  + Điểm rèn luyện dưới 50 điểm, vắng mặt không lý do nhiều buổi sinh hoạt chi đoàn, hoặc bị kỷ luật từ mức khiển trách trở lên.
+
+5. THỜI GIAN VÀ ĐỊA CHỈ LIÊN HỆ VĂN PHÒNG ĐOÀN
+- Thời gian làm việc:
+  + Buổi sáng: 08h00 - 11h30 (Thứ 2 đến Thứ 6)
+  + Buổi chiều: 13h30 - 17h00 (Thứ 2 đến Thứ 6)
+  + Thứ 7, Chủ nhật và ngày lễ: Nghỉ.
+- Địa điểm: Văn phòng Đoàn Thanh niên - Hội Sinh viên, Tầng 1 Nhà Hiệu Bộ.
+- Email liên hệ: doanthanhnien@truong.edu.vn.

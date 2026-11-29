@@ -8,7 +8,6 @@ import {
   Star,
   CheckCircle2,
   Clock,
-  Sparkles,
   ShieldCheck,
   Calendar,
   MessageSquare,
@@ -172,7 +171,7 @@ export const StudentXepLoai: React.FC = () => {
               </span>
               {sinhVien.laDoanVienUuTu && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-white text-amber-900 shadow-sm">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <Award className="w-3.5 h-3.5 text-amber-600" />
                   Đoàn Viên Ưu Tú
                 </span>
               )}

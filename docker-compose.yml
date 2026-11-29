@@ -1,4 +1,21 @@
 services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: doanvien-db
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql/data
+    networks:
+      - doanvien-network
+
   backend:
     build:
       context: .
@@ -7,11 +24,27 @@ services:
     restart: unless-stopped
     ports:
       - "5000:5000"
+    env_file:
+      - path: .env
+        required: false
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:5000
+      - DB_HOST=db
+      - DB_NAME=DoanVienDB
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - JWT__ISSUER=${JWT__ISSUER:-DoanVienAPI}
+      - JWT__AUDIENCE=${JWT__AUDIENCE:-DoanVienWeb}
+      - SMTP_HOST=${SMTP_HOST:-smtp.gmail.com}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_FROM=${SMTP_FROM:-Đoàn Thanh Niên <no-reply@qldoanvien.id.vn>}
+      - ADMIN_MSSV=${ADMIN_MSSV:-admin}
+      - NAME_ADMIN=${NAME_ADMIN:-Quản Trị Viên Hệ Thống}
+      - EMAIL_ADMIN=${EMAIL_ADMIN:-admin@qldoanvien.id.vn}
     volumes:
       - ./wwwroot/uploads:/app/wwwroot/uploads
+    depends_on:
+      - db
     networks:
       - doanvien-network
 
@@ -23,14 +56,22 @@ services:
     restart: unless-stopped
     ports:
       - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
     environment:
       - NODE_ENV=production
       - PORT=3000
-      - BACKEND_INTERNAL_URL=http://backend:5000
+      - BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL:-http://backend:5000}
+      - NEXT_PUBLIC_HUB_URL=${NEXT_PUBLIC_HUB_URL:-/chathub}
+      - NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-${GOOGLE_CLIENT_ID:-}}
     depends_on:
       - backend
     networks:
       - doanvien-network
+
+volumes:
+  mssql-data:
 
 networks:
   doanvien-network:

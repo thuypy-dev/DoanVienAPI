@@ -4,16 +4,24 @@ import React, { createContext, useContext, useEffect, useState, useRef, useCallb
 import * as signalR from '@microsoft/signalr';
 import { useAuth } from './AuthContext';
 import { chatApi } from '../api/chatApi';
-import type { ChatMessage } from '../types';
+import type { ChatMessage, ConversationSummary } from '../types';
 
 export interface SignalRContextType {
   messages: ChatMessage[];
+  conversations: ConversationSummary[];
+  currentRoom: string | null;
   bellCount: number;
   connected: boolean;
   loadingHistory: boolean;
-  sendMessage: (messageText: string) => Promise<void>;
-  clearBell: () => Promise<void>;
-  reloadHistory: () => Promise<void>;
+  typingUser: { user: string; isTyping: boolean } | null;
+  sendMessage: (messageText: string, roomId?: string, receiver?: string) => Promise<void>;
+  sendTyping: (isTyping: boolean, roomId?: string) => Promise<void>;
+  joinRoom: (roomId: string) => Promise<void>;
+  leaveRoom: (roomId: string) => Promise<void>;
+  switchRoom: (roomId: string | null) => Promise<void>;
+  clearBell: (roomId?: string) => Promise<void>;
+  reloadHistory: (roomId?: string) => Promise<void>;
+  reloadConversations: () => Promise<void>;
 }
 
 const SignalRContext = createContext<SignalRContextType | undefined>(undefined);
@@ -21,34 +29,62 @@ const SignalRContext = createContext<SignalRContextType | undefined>(undefined);
 export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { token, user, isAdmin } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [currentRoom, setCurrentRoom] = useState<string | null>(null);
+  const [typingUser, setTypingUser] = useState<{ user: string; isTyping: boolean } | null>(null);
   const [bellCount, setBellCount] = useState<number>(0);
   const [connected, setConnected] = useState<boolean>(false);
   const [loadingHistory, setLoadingHistory] = useState<boolean>(true);
   const connectionRef = useRef<signalR.HubConnection | null>(null);
+  const currentRoomRef = useRef<string | null>(null);
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Giữ ref đồng bộ với currentRoom state
+  useEffect(() => {
+    currentRoomRef.current = currentRoom;
+  }, [currentRoom]);
 
   const hubUrl = process.env.NEXT_PUBLIC_HUB_URL || '/chathub';
 
-  // 1. Tải lịch sử tin nhắn từ database khi khởi động
-  const fetchHistory = useCallback(async () => {
-    if (!token) return;
+  // 1. Tải danh sách các cuộc hội thoại (dành cho Cán bộ / Admin)
+  const fetchConversations = useCallback(async () => {
+    if (!token || !isAdmin) return;
     try {
-      setLoadingHistory(true);
-      const history = await chatApi.getMessages();
-      setMessages(history);
-      const count = await chatApi.getUnreadCount();
-      setBellCount(count);
+      const data = await chatApi.getConversations();
+      setConversations(data);
     } catch (err) {
-      console.warn('Lỗi tải lịch sử tin nhắn:', err);
-    } finally {
-      setLoadingHistory(false);
+      console.warn('Lỗi tải danh sách hội thoại:', err);
     }
-  }, [token]);
+  }, [token, isAdmin]);
+
+  // 2. Tải lịch sử tin nhắn từ database
+  const fetchHistory = useCallback(
+    async (roomId?: string) => {
+      if (!token) return;
+      try {
+        setLoadingHistory(true);
+        const targetRoom = roomId !== undefined ? roomId : currentRoomRef.current || undefined;
+        const history = await chatApi.getMessages(targetRoom);
+        setMessages(history);
+        const count = await chatApi.getUnreadCount();
+        setBellCount(count);
+      } catch (err) {
+        console.warn('Lỗi tải lịch sử tin nhắn:', err);
+      } finally {
+        setLoadingHistory(false);
+      }
+    },
+    [token]
+  );
 
   useEffect(() => {
     fetchHistory();
-  }, [fetchHistory]);
+    if (isAdmin) {
+      fetchConversations();
+    }
+  }, [fetchHistory, fetchConversations, isAdmin]);
 
-  // 2. Quản lý kết nối SignalR Hub duy nhất toàn ứng dụng
+  // 3. Quản lý kết nối SignalR Hub duy nhất toàn ứng dụng
   useEffect(() => {
     if (!token) {
       if (connectionRef.current) {
@@ -89,24 +125,133 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
       .configureLogging(customLogger)
       .build();
 
-    // Nhận tin nhắn Realtime
-    connection.on('ReceiveMessage', (senderUser: string, messageText: string) => {
+    // Nhận tin nhắn Realtime (hỗ trợ cả chuẩn cũ và chuẩn mở rộng theo room)
+    connection.on(
+      'ReceiveMessage',
+      (
+        senderUser: string,
+        messageText: string,
+        senderType?: string,
+        timestamp?: string,
+        targetRoom?: string
+      ) => {
+        if (!isMounted) return;
+
+        const newMsg: ChatMessage = {
+          user: senderUser,
+          message: messageText,
+          timestamp: timestamp || new Date().toISOString(),
+          isRead: false,
+          senderType: senderType,
+          roomId: targetRoom,
+        };
+
+        const activeRoom = currentRoomRef.current;
+
+        // Nếu người dùng đang trong phòng targetRoom hoặc cả hai đều ở phòng chung
+        if (!targetRoom || !activeRoom || targetRoom === activeRoom) {
+          setMessages((prev) => [...prev, newMsg]);
+        }
+
+        // Tự động cập nhật preview hội thoại cho cán bộ
+        if (targetRoom) {
+          setConversations((prev) => {
+            const index = prev.findIndex((c) => c.roomId === targetRoom);
+            if (index >= 0) {
+              const updated = [...prev];
+              updated[index] = {
+                ...updated[index],
+                lastMessage: messageText,
+                lastTime: timestamp || new Date().toISOString(),
+                unreadCount:
+                  activeRoom === targetRoom
+                    ? 0
+                    : updated[index].unreadCount + (senderType !== 'Admin' ? 1 : 0),
+              };
+              return updated.sort(
+                (a, b) => new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime()
+              );
+            }
+            return prev;
+          });
+        }
+      }
+    );
+
+    // Cập nhật danh sách hội thoại từ server
+    connection.on(
+      'ReceiveConversationUpdate',
+      (roomId: string, senderUser: string, messageText: string, timestamp: string) => {
+        if (!isMounted) return;
+        setConversations((prev) => {
+          const index = prev.findIndex((c) => c.roomId === roomId);
+          const time = timestamp || new Date().toISOString();
+          if (index >= 0) {
+            const updated = [...prev];
+            const isViewingThisRoom = currentRoomRef.current === roomId;
+            updated[index] = {
+              ...updated[index],
+              lastMessage: messageText,
+              lastTime: time,
+              unreadCount: isViewingThisRoom ? 0 : updated[index].unreadCount + 1,
+            };
+            return updated.sort(
+              (a, b) => new Date(b.lastTime).getTime() - new Date(a.lastTime).getTime()
+            );
+          } else {
+            // Thêm hội thoại mới nếu chưa có
+            const cat = roomId.toLowerCase().includes('phongtrao')
+              ? 'phongtrao'
+              : roomId.toLowerCase().includes('doanphi')
+              ? 'doanphi'
+              : roomId.toLowerCase().includes('sodoan')
+              ? 'sodoan'
+              : roomId.toLowerCase().includes('bot')
+              ? 'bot'
+              : 'chung';
+            return [
+              {
+                roomId,
+                user: senderUser,
+                lastMessage: messageText,
+                lastTime: time,
+                unreadCount: 1,
+                category: cat,
+              },
+              ...prev,
+            ];
+          }
+        });
+      }
+    );
+
+    // Nhận trạng thái soạn tin nhắn (Typing indicator)
+    connection.on('ReceiveTyping', (typingUserName: string, isTyping: boolean) => {
       if (!isMounted) return;
-      const newMsg: ChatMessage = {
-        user: senderUser,
-        message: messageText,
-        timestamp: new Date().toISOString(),
-        isRead: false,
-      };
-      setMessages((prev) => [...prev, newMsg]);
+
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      if (isTyping) {
+        setTypingUser({ user: typingUserName, isTyping: true });
+        typingTimeoutRef.current = setTimeout(() => {
+          setTypingUser(null);
+        }, 4000);
+      } else {
+        setTypingUser(null);
+      }
     });
 
     // Cập nhật chuông thông báo
     connection.on('UpdateBellCount', () => {
       if (!isMounted) return;
-      chatApi.getUnreadCount().then(setBellCount).catch(() => {
-        setBellCount((prev) => prev + 1);
-      });
+      chatApi
+        .getUnreadCount()
+        .then(setBellCount)
+        .catch(() => {
+          setBellCount((prev) => prev + 1);
+        });
     });
 
     connection
@@ -119,7 +264,6 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
       .catch((err: any) => {
         const msg = String(err?.message || err || '');
         if (!isMounted || msg.includes('stopped during negotiation')) {
-          // React StrictMode dọn dẹp và kết nối lại ngay sau đó -> Bỏ qua không ném console error
           return;
         }
         console.warn('SignalR Hub Connection error:', err);
@@ -132,6 +276,9 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     return () => {
       isMounted = false;
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
       if (
         connection.state === signalR.HubConnectionState.Connected ||
         connection.state === signalR.HubConnectionState.Connecting
@@ -141,12 +288,70 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [token, hubUrl]);
 
-  // 3. Gửi tin nhắn
+  // 4. Tham gia và rời phòng
+  const joinRoom = useCallback(async (roomId: string) => {
+    if (connectionRef.current && connectionRef.current.state === signalR.HubConnectionState.Connected) {
+      await connectionRef.current.invoke('JoinRoom', roomId);
+    }
+  }, []);
+
+  const leaveRoom = useCallback(async (roomId: string) => {
+    if (connectionRef.current && connectionRef.current.state === signalR.HubConnectionState.Connected) {
+      await connectionRef.current.invoke('LeaveRoom', roomId);
+    }
+  }, []);
+
+  // 5. Chuyển đổi phòng chat chủ động
+  const switchRoom = useCallback(
+    async (roomId: string | null) => {
+      const prevRoom = currentRoomRef.current;
+      if (prevRoom && prevRoom !== roomId) {
+        await leaveRoom(prevRoom);
+      }
+
+      setCurrentRoom(roomId);
+      currentRoomRef.current = roomId;
+
+      if (roomId) {
+        await joinRoom(roomId);
+      }
+
+      // Tải tin nhắn của phòng mới
+      await fetchHistory(roomId || undefined);
+
+      // Đánh dấu đã đọc phòng này
+      if (roomId) {
+        try {
+          await chatApi.markRead(roomId);
+          setConversations((prev) =>
+            prev.map((c) => (c.roomId === roomId ? { ...c, unreadCount: 0 } : c))
+          );
+        } catch {
+          // Ignore
+        }
+      }
+    },
+    [joinRoom, leaveRoom, fetchHistory]
+  );
+
+  // 6. Gửi tin nhắn (hỗ trợ phòng hoặc gửi chung)
   const sendMessage = useCallback(
-    async (messageText: string) => {
+    async (messageText: string, roomId?: string, receiver?: string) => {
       if (connectionRef.current && connectionRef.current.state === signalR.HubConnectionState.Connected) {
-        const sender = isAdmin ? 'Admin' : (user?.hoTen || user?.mssv || 'Sinh viên');
-        await connectionRef.current.invoke('SendMessage', sender, messageText);
+        const sender = isAdmin ? 'Admin' : user?.hoTen || user?.mssv || 'Sinh viên';
+        const targetRoom = roomId !== undefined ? roomId : currentRoomRef.current || undefined;
+
+        if (targetRoom || receiver) {
+          await connectionRef.current.invoke(
+            'SendMessageToRoom',
+            sender,
+            messageText,
+            targetRoom || null,
+            receiver || null
+          );
+        } else {
+          await connectionRef.current.invoke('SendMessage', sender, messageText);
+        }
       } else {
         throw new Error('Chưa kết nối được đến máy chủ trò chuyện realtime!');
       }
@@ -154,10 +359,22 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [user, isAdmin]
   );
 
-  // 4. Xóa chuông thông báo
-  const clearBell = useCallback(async () => {
+  // 7. Gửi trạng thái đang gõ phím
+  const sendTyping = useCallback(
+    async (isTyping: boolean, roomId?: string) => {
+      if (connectionRef.current && connectionRef.current.state === signalR.HubConnectionState.Connected) {
+        const sender = isAdmin ? 'Cán bộ Đoàn' : user?.hoTen || user?.mssv || 'Sinh viên';
+        const targetRoom = roomId !== undefined ? roomId : currentRoomRef.current || '';
+        await connectionRef.current.invoke('SendTyping', targetRoom, sender, isTyping);
+      }
+    },
+    [user, isAdmin]
+  );
+
+  // 8. Xóa chuông thông báo
+  const clearBell = useCallback(async (roomId?: string) => {
     try {
-      await chatApi.markRead();
+      await chatApi.markRead(roomId);
       setBellCount(0);
     } catch {
       setBellCount(0);
@@ -168,12 +385,20 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
     <SignalRContext.Provider
       value={{
         messages,
+        conversations,
+        currentRoom,
         bellCount,
         connected,
         loadingHistory,
+        typingUser,
         sendMessage,
+        sendTyping,
+        joinRoom,
+        leaveRoom,
+        switchRoom,
         clearBell,
         reloadHistory: fetchHistory,
+        reloadConversations: fetchConversations,
       }}
     >
       {children}

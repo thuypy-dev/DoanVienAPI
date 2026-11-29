@@ -12,6 +12,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   login: (username: string, password: string) => Promise<LoginResponse>;
+  loginWithGoogle: (idToken: string) => Promise<LoginResponse>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
   loading: boolean;
@@ -42,7 +43,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const role: 'Admin' | 'SinhVien' | null = user?.role || (user?.mssv === 'ADMIN' ? 'Admin' : (user ? 'SinhVien' : null));
+  const isCadre = user?.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(user.chucVuDoan);
+  const role: 'Admin' | 'SinhVien' | null = user?.role || (user?.mssv === 'ADMIN' || isCadre ? 'Admin' : (user ? 'SinhVien' : null));
   const isAuthenticated = !!token;
   const isAdmin = role === 'Admin';
 
@@ -51,7 +53,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       if (user?.role === 'SinhVien' || (user && user.mssv !== 'ADMIN')) {
         const profile = await sinhVienApi.getMe();
-        const updated: User = { ...profile, role: 'SinhVien' };
+        const hasAdminRole = profile.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(profile.chucVuDoan);
+        const updated: User = { 
+          ...profile, 
+          role: hasAdminRole ? 'Admin' : 'SinhVien',
+          chucVuDoan: profile.chucVuDoan 
+        };
         setUser(updated);
         localStorage.setItem('user', JSON.stringify(updated));
       }
@@ -73,12 +80,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setToken(data.token);
     localStorage.setItem('token', data.token);
 
-    const detectedRole: 'Admin' | 'SinhVien' = data.role === 'Admin' || username === 'admin' ? 'Admin' : 'SinhVien';
+    const hasCadreRole = data.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(data.chucVuDoan);
+    const detectedRole: 'Admin' | 'SinhVien' = data.role === 'Admin' || username === 'admin' || hasCadreRole ? 'Admin' : 'SinhVien';
     const newUser: User = {
       mssv: data.mssv || username,
       hoTen: data.hoTen || (detectedRole === 'Admin' ? 'Quản Trị Viên' : username),
       lop: data.lop,
       role: detectedRole,
+      chucVuDoan: data.chucVuDoan || (username === 'admin' ? 'BiThu' : undefined),
+    };
+
+    setUser(newUser);
+    localStorage.setItem('user', JSON.stringify(newUser));
+    return data;
+  };
+
+  const loginWithGoogle = async (idToken: string): Promise<LoginResponse> => {
+    const data = await authApi.googleLogin(idToken);
+    setToken(data.token);
+    localStorage.setItem('token', data.token);
+
+    const hasCadreRole = data.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(data.chucVuDoan);
+    const detectedRole: 'Admin' | 'SinhVien' = data.role === 'Admin' || hasCadreRole ? 'Admin' : 'SinhVien';
+    const newUser: User = {
+      mssv: data.mssv || 'GOOGLE_USER',
+      hoTen: data.hoTen || 'Sinh viên',
+      lop: data.lop,
+      role: detectedRole,
+      chucVuDoan: data.chucVuDoan,
     };
 
     setUser(newUser);
@@ -104,6 +133,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated,
         isAdmin,
         login,
+        loginWithGoogle,
         logout,
         refreshProfile,
         loading,

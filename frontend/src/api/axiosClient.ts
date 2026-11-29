@@ -25,7 +25,10 @@ axiosClient.interceptors.response.use(
     if (typeof window !== 'undefined' && error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      if (window.location.pathname !== '/login') {
+      const path = window.location.pathname;
+      const isProtectedPath =
+        path.startsWith('/admin') || path.startsWith('/portal') || path.startsWith('/chat');
+      if (isProtectedPath && path !== '/login') {
         window.location.href = '/login';
       }
     }

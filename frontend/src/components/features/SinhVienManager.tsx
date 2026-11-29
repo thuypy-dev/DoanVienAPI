@@ -259,7 +259,7 @@ export const SinhVienManager: React.FC = () => {
         label = 'Phó Bí thư';
         break;
       case 'UyVienBCH':
-        colorClass = 'bg-purple-50 text-purple-700 border-purple-200 font-bold';
+        colorClass = 'bg-[#EDF2FA] text-[#0047AB] border-[#D4DFEF] font-bold';
         label = 'Ủy viên BCH';
         break;
       default:
@@ -486,7 +486,7 @@ export const SinhVienManager: React.FC = () => {
                         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-600 font-bold text-xs uppercase overflow-hidden border border-blue-100 shrink-0">
                           {item.avatarUrl ? (
                             <img
-                              src={item.avatarUrl.startsWith('http') ? item.avatarUrl : `http://localhost:5000${item.avatarUrl}`}
+                              src={item.avatarUrl.startsWith('http') ? item.avatarUrl : (item.avatarUrl.startsWith('/') ? item.avatarUrl : `/${item.avatarUrl}`)}
                               alt="Avatar"
                               className="h-full w-full object-cover"
                             />

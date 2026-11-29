@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { hoatDongApi } from '../../api/hoatDongApi';
 import type { HoatDong } from '../../types';
-import { Calendar, MapPin, Clock, Award, Check, Sparkles } from 'lucide-react';
+import { Calendar, MapPin, Clock, Award, Check } from 'lucide-react';
 
 export const StudentPortal: React.FC = () => {
   const [hoatDongs, setHoatDongs] = useState<HoatDong[]>([]);
@@ -47,16 +47,16 @@ export const StudentPortal: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-800 p-6 md:p-8 text-white shadow-xl flex items-center justify-between">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-sm">
-            <Sparkles className="h-3.5 w-3.5" />
+      <div className="rounded-lg border border-[#1A3A5C] bg-[#0A2540] bg-architectural-grid p-6 md:p-7 text-white flex items-center justify-between">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#93C5FD]">
+            <span className="h-1.5 w-1.5 rounded-xs bg-[#C81E1E]" />
             <span>Phong trào Đoàn Thanh Niên</span>
           </div>
-          <h1 className="text-2xl md:text-3xl font-black tracking-tight">
+          <h1 className="text-xl md:text-2xl font-extrabold tracking-tight">
             Hoạt Động Phong Trào Đoàn Viên
           </h1>
-          <p className="text-sm text-blue-100 max-w-xl">
+          <p className="text-xs sm:text-sm text-[#CBD5E1] max-w-xl">
             Đăng ký tham gia các hoạt động tình nguyện, hội thảo và phong trào để tích lũy điểm rèn luyện.
           </p>
         </div>
@@ -64,7 +64,7 @@ export const StudentPortal: React.FC = () => {
 
       {/* Activities Grid */}
       <div>
-        <h2 className="text-lg font-bold text-slate-800 mb-4">Danh sách hoạt động mở đăng ký</h2>
+        <h2 className="text-base font-bold text-[#141619] mb-4">Danh sách hoạt động mở đăng ký</h2>
 
         {loading ? (
           <div className="py-16 text-center text-sm text-slate-400">Đang tải danh sách hoạt động...</div>
@@ -97,10 +97,10 @@ export const StudentPortal: React.FC = () => {
               return (
                 <div
                   key={hd.id}
-                  className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between"
+                  className="rounded-lg border border-[#E4E4E0] bg-white overflow-hidden hover:border-[#0047AB] transition-colors flex flex-col justify-between"
                 >
                   {/* Image banner or fallback */}
-                  <div className="h-40 w-full bg-gradient-to-br from-blue-100 to-indigo-100 relative overflow-hidden">
+                  <div className="h-40 w-full bg-[#0A2540] bg-architectural-grid relative overflow-hidden border-b border-[#E4E4E0]">
                     {hd.imageUrl ? (
                       <img
                         src={hd.imageUrl.startsWith('http') ? hd.imageUrl : hd.imageUrl}
@@ -108,23 +108,23 @@ export const StudentPortal: React.FC = () => {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-blue-400">
-                        <Calendar className="h-12 w-12 stroke-[1.5]" />
+                      <div className="flex h-full w-full items-center justify-center text-white/50">
+                        <Calendar className="h-10 w-10 stroke-[1.5]" />
                       </div>
                     )}
 
                     {/* Phân loại hoạt động */}
                     <div className="absolute top-3 left-3">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-sm">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-bold">
                         {getLoaiBadge(hd.loaiHoatDong)}
                       </span>
                     </div>
 
                     {/* Điểm cộng */}
                     <div className="absolute top-3 right-3">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-amber-600 shadow-sm backdrop-blur-sm">
-                        <Award className="h-3.5 w-3.5" />
-                        +{hd.diemCong} Điểm
+                      <span className="font-mono-num inline-flex items-center gap-1 rounded-sm bg-[#0A2540] border border-white/15 px-2 py-0.5 text-xs font-bold text-white">
+                        <Award className="h-3.5 w-3.5 text-amber-400" />
+                        +{hd.diemCong} ĐRL
                       </span>
                     </div>
                   </div>

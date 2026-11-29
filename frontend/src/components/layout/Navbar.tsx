@@ -1,89 +1,155 @@
 'use client';
 
 import React from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { Bell, LogOut, User as UserIcon, Shield, Sparkles, Globe } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '../../context/AuthContext';
+import { Bell, LogOut, User as UserIcon, Shield, Globe, ChevronRight, Menu } from 'lucide-react';
+import BrandMark from '../common/BrandMark';
 
 interface NavbarProps {
   bellCount?: number;
+  onToggleSidebar?: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ bellCount = 0 }) => {
+export const Navbar: React.FC<NavbarProps> = ({ bellCount = 0, onToggleSidebar }) => {
   const { user, isAdmin, logout } = useAuth();
+  const pathname = usePathname();
+
+  const getBreadcrumbItems = (): { label: string; href?: string }[] => {
+    const rootHref = isAdmin ? '/admin' : '/portal';
+    const rootLabel = isAdmin ? 'Quản trị' : 'Đoàn viên';
+
+    if (!pathname) return [{ label: rootLabel, href: rootHref }];
+    if (pathname === '/admin') return [{ label: rootLabel, href: '/admin' }, { label: 'Tổng quan Thống kê' }];
+    if (pathname === '/admin/hoat-dong') return [{ label: rootLabel, href: '/admin' }, { label: 'Quản lý Hoạt động' }];
+    if (pathname.startsWith('/admin/hoat-dong/')) {
+      const id = pathname.split('/').pop();
+      return [
+        { label: rootLabel, href: '/admin' },
+        { label: 'Quản lý Hoạt động', href: '/admin/hoat-dong' },
+        { label: `Chi tiết #${id}` },
+      ];
+    }
+    if (pathname.startsWith('/admin/sinh-vien')) return [{ label: rootLabel, href: '/admin' }, { label: 'Hồ sơ Đoàn viên' }];
+    if (pathname.startsWith('/admin/doan-phi')) return [{ label: rootLabel, href: '/admin' }, { label: 'Thu Đoàn phí' }];
+    if (pathname.startsWith('/admin/so-doan')) return [{ label: rootLabel, href: '/admin' }, { label: 'Lưu trữ Sổ đoàn' }];
+    if (pathname.startsWith('/admin/xep-loai')) return [{ label: rootLabel, href: '/admin' }, { label: 'Bình bầu & Xếp loại' }];
+    if (pathname.startsWith('/admin/chung-nhan')) return [{ label: rootLabel, href: '/admin' }, { label: 'Cấp Chứng nhận' }];
+    if (pathname.startsWith('/admin/settings')) return [{ label: rootLabel, href: '/admin' }, { label: 'Cài đặt Hệ thống' }];
+    if (pathname === '/portal') return [{ label: rootLabel, href: '/portal' }, { label: 'Trang chủ Hoạt động' }];
+    if (pathname.startsWith('/portal/lich-su')) return [{ label: rootLabel, href: '/portal' }, { label: 'Lịch sử & Điểm danh' }];
+    if (pathname.startsWith('/portal/doan-phi')) return [{ label: rootLabel, href: '/portal' }, { label: 'Đoàn phí của tôi' }];
+    if (pathname.startsWith('/portal/so-doan')) return [{ label: rootLabel, href: '/portal' }, { label: 'Sổ đoàn của tôi' }];
+    if (pathname.startsWith('/portal/xep-loai')) return [{ label: rootLabel, href: '/portal' }, { label: 'Xếp loại thi đua' }];
+    if (pathname.startsWith('/portal/chung-nhan')) return [{ label: rootLabel, href: '/portal' }, { label: 'Chứng nhận của tôi' }];
+    if (pathname.startsWith('/portal/profile')) return [{ label: rootLabel, href: '/portal' }, { label: 'Hồ sơ cá nhân' }];
+    if (pathname.startsWith('/chat')) return [{ label: rootLabel, href: rootHref }, { label: 'Kênh Hỗ trợ Đoàn viên' }];
+    return [{ label: rootLabel, href: rootHref }, { label: 'Hệ thống' }];
+  };
+
+  const breadcrumbs = getBreadcrumbItems();
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200 bg-white/90 px-6 backdrop-blur-md">
-      <div className="flex items-center gap-3">
-        <Link href="/" className="flex items-center gap-2 text-blue-600 font-bold text-xl tracking-tight">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-500/20">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <span className="hidden sm:inline bg-gradient-to-r from-blue-700 to-indigo-600 bg-clip-text text-transparent">
-            Đoàn Viên Portal
-          </span>
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-[#E4E4E0] bg-white px-4 sm:px-6 gap-4">
+      {/* Left: 3-bar Toggle + Mobile Logo + Breadcrumb */}
+      <div className="flex items-center gap-3 min-w-0">
+        {onToggleSidebar && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            className="hidden md:inline-flex items-center justify-center rounded-md border border-[#E4E4E0] bg-[#F7F7F5] p-2 text-[#5A606B] hover:bg-[#EFEFEA] hover:text-[#141619] transition cursor-pointer shrink-0"
+            title="Thu gọn / Mở rộng Sidebar"
+            aria-label="Thu gọn hoặc mở rộng Sidebar"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        )}
+
+        <Link href="/" className="md:hidden shrink-0">
+          <BrandMark className="h-8 w-8" />
         </Link>
-        <span className="hidden md:inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-          {isAdmin ? 'Quản trị viên' : 'Đoàn viên'}
+
+        <nav className="flex items-center gap-1.5 text-xs sm:text-[13px] min-w-0" aria-label="Breadcrumb">
+          {breadcrumbs.map((crumb, idx) => {
+            const isLast = idx === breadcrumbs.length - 1;
+            return (
+              <React.Fragment key={crumb.label}>
+                {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-[#94A3B8] shrink-0" />}
+                {crumb.href && !isLast ? (
+                  <Link
+                    href={crumb.href}
+                    className="text-[#5A606B] hover:text-[#0047AB] hover:underline font-medium whitespace-nowrap transition"
+                  >
+                    {crumb.label}
+                  </Link>
+                ) : (
+                  <span className="font-bold text-[#141619] truncate">{crumb.label}</span>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </nav>
+
+        <span className="hidden lg:inline-flex items-center rounded-md border border-[#D4DFEF] bg-[#EDF2FA] px-2 py-0.5 text-[11px] font-semibold text-[#003A8C] whitespace-nowrap shrink-0">
+          {isAdmin ? 'Cán bộ Quản trị' : 'Đoàn viên'}
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
-        {/* Nút xem Trang Chủ Công Khai */}
+      {/* Right: Actions & User */}
+      <div className="flex items-center gap-2.5 shrink-0">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E0] bg-[#F7F7F5] px-3 py-1.5 text-xs font-semibold text-[#141619] hover:bg-[#EFEFEA] transition whitespace-nowrap"
           title="Xem trang chủ công khai"
         >
-          <Globe className="h-3.5 w-3.5 text-blue-600" />
-          <span className="hidden sm:inline">Xem Trang Chủ</span>
+          <Globe className="h-3.5 w-3.5 text-[#0047AB]" />
+          <span className="hidden sm:inline">Trang Chủ</span>
         </Link>
 
-        {/* Chuông thông báo Realtime */}
         <Link
           href="/chat"
-          className="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+          className="relative rounded-md border border-transparent p-2 text-[#5A606B] hover:border-[#E4E4E0] hover:bg-[#F7F7F5] hover:text-[#141619] transition"
           title="Tin nhắn & Thông báo"
         >
-          <Bell className="h-5 w-5" />
+          <Bell className="h-4 w-4" />
           {bellCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-sm animate-pulse">
+            <span className="font-mono-num absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-[#C81E1E] px-1 text-[10px] font-bold text-white">
               {bellCount > 99 ? '99+' : bellCount}
             </span>
           )}
         </Link>
 
-        {/* Thông tin tài khoản */}
-        <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
-          <div className="flex flex-col text-right hidden sm:flex">
-            <span className="text-sm font-semibold text-slate-800 leading-tight">
+        <div className="flex items-center gap-2.5 border-l border-[#E4E4E0] pl-2.5">
+          <div className="hidden sm:flex flex-col text-right">
+            <span className="text-xs font-bold text-[#141619] leading-tight">
               {user?.hoTen || user?.mssv || 'Người dùng'}
             </span>
-            <span className="text-xs text-slate-500">
-              {isAdmin ? 'Quyền: Hệ thống' : `MSSV: ${user?.mssv || 'N/A'}`}
+            <span className="font-mono-num text-[11px] text-[#5A606B]">
+              {isAdmin ? 'ADMIN' : `MSSV: ${user?.mssv || 'N/A'}`}
             </span>
           </div>
 
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 border border-slate-200 overflow-hidden">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F7F7F5] text-[#141619] border border-[#E4E4E0] overflow-hidden shrink-0">
             {user?.avatarUrl ? (
               <img
-                src={user.avatarUrl.startsWith('http') ? user.avatarUrl : user.avatarUrl}
+                src={user.avatarUrl}
                 alt="Avatar"
                 className="h-full w-full object-cover"
               />
             ) : isAdmin ? (
-              <Shield className="h-5 w-5 text-blue-600" />
+              <Shield className="h-4 w-4 text-[#0047AB]" />
             ) : (
-              <UserIcon className="h-5 w-5 text-slate-500" />
+              <UserIcon className="h-4 w-4 text-[#5A606B]" />
             )}
           </div>
 
           <button
             onClick={logout}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition"
+            className="flex items-center gap-1.5 rounded-md border border-transparent px-2.5 py-1.5 text-xs font-semibold text-[#5A606B] hover:border-[#F5D0D0] hover:bg-[#FEF2F2] hover:text-[#C81E1E] transition cursor-pointer whitespace-nowrap"
             title="Đăng xuất"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5" />
             <span className="hidden md:inline">Thoát</span>
           </button>
         </div>

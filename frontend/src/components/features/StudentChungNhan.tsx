@@ -6,7 +6,6 @@ import type { StudentChungNhanResponse, ChungNhan } from '../../types';
 import {
   Award,
   Calendar,
-  Sparkles,
   Printer,
   ExternalLink,
   QrCode,
@@ -101,7 +100,7 @@ export const StudentChungNhan: React.FC = () => {
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Điểm rèn luyện từ hoạt động</span>
           <div className="mt-2 flex items-center gap-2">
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
-              <Sparkles className="w-5 h-5" />
+              <Award className="w-5 h-5" />
             </div>
             <div>
               <div className="text-2xl font-bold text-emerald-700">+{tongDiemCert} đ</div>
@@ -113,11 +112,11 @@ export const StudentChungNhan: React.FC = () => {
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Giá trị pháp lý</span>
           <div className="mt-2 flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
+            <div className="p-2 rounded-xl bg-[#EDF2FA] text-[#0047AB]">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-sm font-bold text-purple-800">Xác thực mã QR</div>
+              <div className="text-sm font-bold text-[#0A2540]">Xác thực mã QR</div>
               <div className="text-xs text-slate-500">Xét Sinh viên 5 Tốt & Học bổng</div>
             </div>
           </div>
@@ -200,7 +199,7 @@ export const StudentChungNhan: React.FC = () => {
       </div>
 
       {/* Info Guide */}
-      <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50/50 p-5 flex items-start gap-3.5">
+      <div className="rounded-2xl border border-blue-100 bg-[#F7F7F5] p-5 flex items-start gap-3.5">
         <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
         <div className="text-xs text-blue-900 leading-relaxed space-y-1">
           <p className="font-bold text-blue-950">Quy định về Giấy chứng nhận điện tử:</p>
@@ -253,7 +252,7 @@ export const StudentChungNhan: React.FC = () => {
                       Đoàn TNCS Hồ Chí Minh
                     </p>
                     <p className="text-xs uppercase font-bold tracking-wider text-blue-900">
-                      Đoàn Trường Đại học Công nghệ TP.HCM - HUTECH
+                      Ban Chấp Hành Đoàn Trường
                     </p>
                     <div className="w-24 h-0.5 bg-amber-500 mx-auto mt-1" />
                   </div>
@@ -324,7 +323,7 @@ export const StudentChungNhan: React.FC = () => {
                       </p>
                       {/* Giả lập con dấu đỏ */}
                       <div className="inline-block p-1 text-[10px] font-bold text-rose-700 border-2 border-rose-600 rounded-full px-3 py-1 rotate-[-4deg] opacity-90 mt-1 select-none">
-                        ★ ĐOÀN TNCS HỒ CHÍ MINH HUTECH ★
+                        ★ ĐOÀN TNCS HỒ CHÍ MINH ★
                       </div>
                     </div>
                   </div>

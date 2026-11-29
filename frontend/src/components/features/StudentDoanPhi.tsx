@@ -12,7 +12,6 @@ import {
   Calendar,
   CreditCard,
   QrCode,
-  Sparkles,
   Info,
   ArrowRight,
 } from 'lucide-react';
@@ -224,7 +223,7 @@ export const StudentDoanPhi: React.FC = () => {
       </div>
 
       {/* Điều lệ Đoàn info box */}
-      <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50/50 p-5 flex items-start gap-3.5">
+      <div className="rounded-2xl border border-blue-100 bg-[#F7F7F5] p-5 flex items-start gap-3.5">
         <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
         <div className="text-xs text-blue-900/90 leading-relaxed space-y-1">
           <p className="font-bold text-blue-950">
@@ -271,7 +270,7 @@ export const StudentDoanPhi: React.FC = () => {
                 <p className="font-semibold text-slate-900">Cách 2: Chuyển khoản qua Ngân hàng số</p>
                 <div className="text-xs text-slate-600 space-y-1">
                   <p>• Ngân hàng: <strong>Vietcombank / TPBank</strong></p>
-                  <p>• Số tài khoản: <strong>Đoàn Thanh Niên HUTECH (Liên hệ Bí thư lớp)</strong></p>
+                  <p>• Số tài khoản: <strong>Đoàn Thanh Niên (Liên hệ Bí thư lớp)</strong></p>
                   <p>• Số tiền: <strong>24.000 đ / kỳ</strong></p>
                   <p>• Nội dung chuyển khoản: <span className="font-mono font-semibold text-blue-700">DP [MSSV] [HoTen] [HocKy]</span></p>
                   <p className="italic text-slate-400 text-[11px] pt-1">

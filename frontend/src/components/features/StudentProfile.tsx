@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import { sinhVienApi } from '../../api/sinhVienApi';
+import { authApi } from '../../api/authApi';
 import {
   User,
   Award,
@@ -18,15 +19,61 @@ import {
   CreditCard,
   QrCode,
   MapPin,
-  Sparkles,
   Wallet,
   ArrowRight,
+  Lock,
+  KeyRound,
+  ShieldAlert,
 } from 'lucide-react';
 
 export const StudentProfile: React.FC = () => {
   const { user, refreshProfile } = useAuth();
   const [uploading, setUploading] = useState(false);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Trạng thái đổi mật khẩu
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwdLoading, setPwdLoading] = useState(false);
+  const [pwdError, setPwdError] = useState<string | null>(null);
+  const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      setPwdError('Vui lòng điền đầy đủ các trường.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPwdError('Mật khẩu mới phải có ít nhất 6 ký tự.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwdError('Mật khẩu xác nhận không khớp!');
+      return;
+    }
+
+    try {
+      setPwdLoading(true);
+      setPwdError(null);
+      setPwdSuccess(null);
+      const res = await authApi.changePassword({ oldPassword, newPassword, confirmPassword });
+      setPwdSuccess(res.message);
+      setOldPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => {
+        setShowPasswordForm(false);
+        setPwdSuccess(null);
+      }, 2500);
+    } catch (err: any) {
+      setPwdError(err.response?.data?.message || err.message || 'Đổi mật khẩu thất bại.');
+    } finally {
+      setPwdLoading(false);
+    }
+  };
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -105,7 +152,7 @@ export const StudentProfile: React.FC = () => {
 
           <div className="text-right">
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-white/15 backdrop-blur-md border border-white/30 text-white shadow-sm">
-              <Sparkles className="h-3 w-3 text-yellow-300" />
+              <Award className="h-3 w-3 text-yellow-300" />
               <span>Chính thức</span>
             </span>
           </div>
@@ -122,7 +169,7 @@ export const StudentProfile: React.FC = () => {
                     src={
                       user.avatarUrl.startsWith('http')
                         ? user.avatarUrl
-                        : `http://localhost:5000${user.avatarUrl}`
+                        : (user.avatarUrl.startsWith('/') ? user.avatarUrl : `/${user.avatarUrl}`)
                     }
                     alt="Avatar"
                     className="h-full w-full object-cover"
@@ -203,8 +250,8 @@ export const StudentProfile: React.FC = () => {
 
         {/* Card Footer */}
         <div className="mt-6 pt-4 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between text-xs text-white/80 gap-2 relative z-10">
-          <span className="text-[11px]">Đoàn Trường Đại học Công nghệ TP.HCM - HUTECH</span>
-          <span className="font-mono text-[11px] text-yellow-300">Xác thực số: {user?.mssv ? `HUTECH-VN-${user.mssv}` : 'VERIFIED'}</span>
+          <span className="text-[11px]">Ban Chấp Hành Đoàn Trường</span>
+          <span className="font-mono text-[11px] text-yellow-300">Xác thực số: {user?.mssv ? `DV-VN-${user.mssv}` : 'VERIFIED'}</span>
         </div>
       </div>
 
@@ -261,13 +308,13 @@ export const StudentProfile: React.FC = () => {
 
         {/* Email */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 shrink-0">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EDF2FA] text-[#0047AB] shrink-0">
             <Mail className="h-6 w-6" />
           </div>
           <div className="min-w-0">
             <span className="text-xs font-semibold text-slate-400 uppercase">Hòm thư điện tử</span>
             <div className="text-sm font-bold text-slate-800 truncate mt-0.5">
-              {user?.email || `${user?.mssv}@sinhvien.hutech.edu.vn`}
+              {user?.email || `${user?.mssv}@sinhvien.university.edu.vn`}
             </div>
           </div>
         </div>
@@ -275,25 +322,131 @@ export const StudentProfile: React.FC = () => {
         {/* Tình trạng hồ sơ Sổ Đoàn */}
         <Link
           href="/portal/so-doan"
-          className="rounded-2xl border border-purple-100 bg-white p-5 shadow-xs flex items-center gap-4 hover:border-purple-300 hover:shadow-md transition group"
+          className="rounded-2xl border border-[#E4E4E0] bg-white p-5 shadow-xs flex items-center gap-4 hover:border-purple-300 hover:shadow-md transition group"
         >
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-50 text-purple-600 shrink-0 group-hover:scale-105 transition">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EDF2FA] text-[#0047AB] shrink-0 group-hover:scale-105 transition">
             <GraduationCap className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-400 uppercase">Sổ Đoàn & Hồ sơ</span>
-              <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-purple-600 group-hover:translate-x-0.5 transition" />
+              <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0047AB] group-hover:translate-x-0.5 transition" />
             </div>
             <div className="text-sm font-bold text-emerald-600 flex items-center gap-1 mt-0.5">
               <CheckCircle2 className="h-4 w-4" />
               <span>Đang lưu trữ tại trường</span>
             </div>
-            <div className="text-xs text-purple-600 font-medium mt-0.5">
+            <div className="text-xs text-[#0047AB] font-medium mt-0.5">
               Xem vị trí tủ & giấy hè
             </div>
           </div>
         </Link>
+      </div>
+
+      {/* ============================================================ */}
+      {/* BẢO MẬT & ĐỔI MẬT KHẨU */}
+      {/* ============================================================ */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Bảo Mật Tài Khoản</h3>
+              <p className="text-xs text-slate-500">Đổi mật khẩu định kỳ để bảo vệ tài khoản đoàn viên</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPasswordForm(!showPasswordForm);
+              setPwdError(null);
+              setPwdSuccess(null);
+            }}
+            className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+          >
+            {showPasswordForm ? 'Đóng' : 'Đổi Mật Khẩu'}
+          </button>
+        </div>
+
+        {showPasswordForm && (
+          <form onSubmit={handlePasswordChange} className="mt-5 pt-5 border-t border-slate-100 space-y-4 max-w-lg">
+            {pwdError && (
+              <div className="flex items-center gap-2 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-700">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-rose-500" />
+                <span>{pwdError}</span>
+              </div>
+            )}
+
+            {pwdSuccess && (
+              <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-semibold text-emerald-800">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{pwdSuccess}</span>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                Mật khẩu hiện tại *
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="password"
+                  required
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu đang dùng"
+                  className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                Mật khẩu mới *
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="password"
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Tối thiểu 6 ký tự"
+                  className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase text-slate-600 mb-1">
+                Xác nhận mật khẩu mới *
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Nhập lại mật khẩu mới"
+                  className="w-full rounded-xl border border-slate-300 py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-blue-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={pwdLoading}
+              className="px-5 py-2.5 rounded-xl bg-blue-600 text-xs font-bold text-white hover:bg-blue-700 transition disabled:opacity-60 cursor-pointer shadow-xs"
+            >
+              {pwdLoading ? 'Đang cập nhật...' : 'Xác Nhận Đổi Mật Khẩu'}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );
