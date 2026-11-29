@@ -266,5 +266,5 @@ DoanVienAPI/
 
 ## 📄 Giấy Phép & Tác Quyền
 
-Dự án được phát triển và duy trì bởi **Nguyễn Minh Huy** (thuypy1209).  
+Dự án được phát triển và duy trì bởi **Phan Đức Thụy** (thuypy1209).  
 Mọi ý kiến đóng góp, báo cáo lỗi hoặc yêu cầu tính năng mới vui lòng tạo [Issue](https://github.com/thuypy1209/DoanVienAPI/issues) hoặc gửi Pull Request.
