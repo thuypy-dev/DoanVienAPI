@@ -8,9 +8,47 @@ using DoanVienAPI.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using OfficeOpenXml;
 
+// 0.  đọc file .env vào Environment Variables
+var envFilePath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
+if (File.Exists(envFilePath))
+{
+    foreach (var line in File.ReadAllLines(envFilePath))
+    {
+        var trimmed = line.Trim();
+        if (string.IsNullOrEmpty(trimmed) || trimmed.StartsWith("#")) continue;
+        var parts = trimmed.Split('=', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 2)
+        {
+            var key = parts[0].Trim();
+            var val = parts[1].Trim().Trim('"').Trim('\'');
+            Environment.SetEnvironmentVariable(key, val);
+        }
+    }
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+
+// Hỗ trợ tự động kết nối CSDL trong môi trường Docker
+var dbHost = Environment.GetEnvironmentVariable("DB_HOST") 
+    ?? Environment.GetEnvironmentVariable("DB_SERVER") 
+    ?? builder.Configuration["DB_HOST"] 
+    ?? builder.Configuration["DB_SERVER"];
+
+if (!string.IsNullOrEmpty(dbHost))
+{
+    var dbPort = Environment.GetEnvironmentVariable("DB_PORT") ?? builder.Configuration["DB_PORT"] ?? "1433";
+    var dbName = Environment.GetEnvironmentVariable("DB_NAME") ?? builder.Configuration["DB_NAME"] ?? "DoanVienDB";
+    var dbUser = Environment.GetEnvironmentVariable("DB_USER") ?? builder.Configuration["DB_USER"] ?? "sa";
+    var dbPass = Environment.GetEnvironmentVariable("DB_PASSWORD") 
+        ?? Environment.GetEnvironmentVariable("MSSQL_SA_PASSWORD") 
+        ?? builder.Configuration["DB_PASSWORD"] 
+        ?? builder.Configuration["MSSQL_SA_PASSWORD"] 
+        ?? "your_strong_password_here";
+    connectionString = $"Server={dbHost},{dbPort};Database={dbName};User Id={dbUser};Password={dbPass};TrustServerCertificate=True;";
+}
+
 // Đăng ký AppDbContext (sẽ tự tìm trong folder Models)
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
 builder.Services.AddEndpointsApiExplorer();
@@ -69,6 +107,26 @@ builder.Services.AddAuthentication(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/chathub"))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/chathub"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 })
 .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
 {
@@ -100,6 +158,11 @@ builder.Services.AddAuthentication(options =>
 // 2. CẤU HÌNH SIGNALR (SOCKET)
 builder.Services.AddSignalR();
 
+// 2.1 CẤU HÌNH AI BOT SERVICE & HTTPCLIENT & EMAIL SERVICE
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<DoanVienAPI.Services.IAiBotService, DoanVienAPI.Services.AiBotService>();
+builder.Services.AddScoped<DoanVienAPI.Services.IEmailService, DoanVienAPI.Services.EmailService>();
+
 // 3. CẤU HÌNH CONTROLLERS
 builder.Services.AddControllersWithViews();
 
@@ -108,44 +171,74 @@ ExcelPackage.License.SetNonCommercialPersonal("DoanVienAPI");
 
 var app = builder.Build();
 
+// Tự động kiểm tra và áp dụng Migration + Seed dữ liệu khi khởi động
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var logger = services.GetRequiredService<ILogger<Program>>();
+    var context = services.GetRequiredService<AppDbContext>();
+
+    // Thử lại tối đa 6 lần (chờ tối đa 30 giây) để SQL Server trong Docker kịp khởi động sẵn sàng
+    for (int retry = 1; retry <= 6; retry++)
+    {
+        try
+        {
+            logger.LogInformation("🔄 Đang kiểm tra và áp dụng Migration database (Lần {Retry}/6)...", retry);
+            context.Database.Migrate();
+            logger.LogInformation("✅ Database Migration thành công!");
+
+            // Nạp dữ liệu mẫu ban đầu nếu database mới tạo
+            DbSeeder.SeedData(context, logger);
+            break;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning("⏳ SQL Server chưa sẵn sàng: {Message}", ex.Message);
+            if (retry == 6)
+            {
+                logger.LogError(ex, "❌ Không thể kết nối cơ sở dữ liệu sau 6 lần thử.");
+            }
+            else
+            {
+                System.Threading.Thread.Sleep(5000);
+            }
+        }
+    }
+}
+
 // 2. CẤU HÌNH SWAGGER
 if (app.Environment.IsDevelopment())
 {
-    app.UseStaticFiles();
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-else
-{
-    app.UseHttpsRedirection();
-}
-// 3. CÁC API
-app.MapGet("/api/sinhvien", async (AppDbContext db) =>
-    await db.SinhViens.ToListAsync());
 
-app.MapPost("/api/sinhvien", async (AppDbContext db, SinhVien sv) =>
-{
-    db.SinhViens.Add(sv);
-    await db.SaveChangesAsync();
-    return Results.Ok(sv);
-});
-// Middleware
+// Phục vụ Static Files & Single Page Application (SPA)
+app.UseDefaultFiles();
 app.UseStaticFiles(); 
 app.UseRouting();
 
 app.UseCors("AllowAll");
 
-//Authentication & Authorization
+// Authentication & Authorization
 app.UseAuthentication(); 
 app.UseAuthorization();
 
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Admin}/{action=Index}/{id?}");
-
+// 1. API Controllers
 app.MapControllers();
-// Cấu hình SignalR
+
+// 2. SignalR Hub
 app.MapHub<DoanVienAPI.Hubs.ChatHub>("/chathub");
+
+// 3. MVC Legacy Routes (dành cho view Razor cũ nếu cần qua /mvc)
+app.MapControllerRoute(
+    name: "mvc",
+    pattern: "mvc/{controller=Admin}/{action=Index}/{id?}");
+
+// 4. SPA Fallback: Mọi route client-side (/, /login, /register, /admin, /admin/hoat-dong, /portal, /chat...)
+// sẽ chuyển cho React app xử lý
+app.MapFallbackToFile("index.html");
+
 // Chạy ứng dụng
 app.Run("http://0.0.0.0:5000");
     

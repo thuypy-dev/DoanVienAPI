@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using QRCoder;
 using System.Text.Json;   
 using System.Drawing;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 
 namespace DoanVienAPI.Controllers
 {
@@ -23,22 +25,65 @@ namespace DoanVienAPI.Controllers
             _context = context;
         }
 
-        // POST: api/HoatDong/them
+        // POST: api/HoatDong/them (Chỉ Admin)
         [HttpPost("them")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> ThemHoatDong([FromBody] HoatDong hoatDong)
         {
             _context.HoatDongs.Add(hoatDong);
             await _context.SaveChangesAsync();
             return Ok(hoatDong);
         }
-        // GET: api/HoatDong
+
+        // POST: api/HoatDong/upload-image (Chỉ Admin)
+        [HttpPost("upload-image")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> UploadImage(IFormFile file)
+        {
+            try
+            {
+                if (file == null || file.Length == 0) return BadRequest("Vui lòng chọn file.");
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "activities");
+                if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
+                var uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(file.FileName);
+                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+
+                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(fileStream);
+                }
+
+                string relativePath = $"/uploads/activities/{uniqueFileName}";
+                return Ok(new { message = "Upload ảnh thành công", imageUrl = relativePath });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Lỗi Server: {ex.Message}");
+            }
+        }
+        // GET: api/HoatDong (Cho phép tất cả xem danh sách hoạt động)
+        [AllowAnonymous]
         [HttpGet]
         public async Task<IActionResult> GetHoatDongs()
         {
-            // Lấy danh sách, sắp xếp cái nào mới nhất lên đầu
             var list = await _context.HoatDongs
-                                     .OrderByDescending(h => h.ThoiGianBatDau)
-                                     .ToListAsync();
+                .OrderByDescending(h => h.ThoiGianBatDau)
+                .Select(h => new
+                {
+                    h.Id,
+                    h.TenHoatDong,
+                    h.MoTa,
+                    h.ThoiGianBatDau,
+                    h.ThoiGianKetThuc,
+                    h.DiaDiem,
+                    h.DiemCong,
+                    h.TrangThai,
+                    h.ImageUrl,
+                    h.LoaiHoatDong,
+                    h.SoLuongGioiHan,
+                    SoLuongDaDangKy = _context.DangKyHoatDongs.Count(dk => dk.HoatDongId == h.Id)
+                })
+                .ToListAsync();
             return Ok(list);
         }
         // 3. API ĐĂNG KÝ THAM GIA HOẠT ĐỘNG (POST)
@@ -68,7 +113,17 @@ namespace DoanVienAPI.Controllers
                 return BadRequest("Bạn đã đăng ký hoạt động này rồi.");
             }
 
-            // 4. Tạo bản ghi đăng ký mới
+            // 4. Kiểm tra giới hạn số lượng tham gia
+            if (hd.SoLuongGioiHan.HasValue && hd.SoLuongGioiHan.Value > 0)
+            {
+                var count = await _context.DangKyHoatDongs.CountAsync(dk => dk.HoatDongId == hoatDongId);
+                if (count >= hd.SoLuongGioiHan.Value)
+                {
+                    return BadRequest($"Hoạt động này đã đủ số lượng tham gia tối đa ({hd.SoLuongGioiHan.Value} người).");
+                }
+            }
+
+            // 5. Tạo bản ghi đăng ký mới
             var dangKy = new DangKyHoatDong
             {
                 SinhVienId = sinhVienId,
@@ -110,8 +165,9 @@ namespace DoanVienAPI.Controllers
 
             return Ok(list);
         }
-        // 1. API SỬA HOẠT ĐỘNG (PUT)
+        // 1. API SỬA HOẠT ĐỘNG (PUT - Chỉ Admin)
         [HttpPut("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> UpdateHoatDong(int id, [FromBody] HoatDong model)
         {
             if (id != model.Id) return BadRequest("ID không khớp");
@@ -129,24 +185,33 @@ namespace DoanVienAPI.Controllers
             hd.TrangThai = model.TrangThai;
 
             hd.ImageUrl = model.ImageUrl;
-
+            hd.LoaiHoatDong = string.IsNullOrEmpty(model.LoaiHoatDong) ? hd.LoaiHoatDong : model.LoaiHoatDong;
+            hd.SoLuongGioiHan = model.SoLuongGioiHan;
 
             await _context.SaveChangesAsync();
             return Ok(new { message = "Cập nhật thành công!" });
         }
 
-        // 2. API XÓA HOẠT ĐỘNG (DELETE)
+        // 2. API XÓA HOẠT ĐỘNG (DELETE - Chỉ Admin)
         [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteHoatDong(int id)
         {
             var hd = await _context.HoatDongs.FindAsync(id);
             if (hd == null) return NotFound();
 
+            // Xóa các đăng ký liên quan trước để tránh lỗi khóa ngoại
+            var dks = _context.DangKyHoatDongs.Where(d => d.HoatDongId == id);
+            _context.DangKyHoatDongs.RemoveRange(dks);
+
             _context.HoatDongs.Remove(hd);
             await _context.SaveChangesAsync();
             return Ok(new { message = "Đã xóa hoạt động!" });
         }
+
+        // 3. XEM DANH SÁCH ĐĂNG KÝ (Chỉ Admin)
         [HttpGet("{id}/danhsach")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetDanhSachDangKy(int id)
         {
             var list = await _context.DangKyHoatDongs
@@ -165,8 +230,83 @@ namespace DoanVienAPI.Controllers
 
             return Ok(list);
         }
-        // 4. API DUYỆT / CHECK-IN CHO SINH VIÊN
+
+        // 3b. XUẤT EXCEL DANH SÁCH THAM GIA HOẠT ĐỘNG (Chỉ Admin)
+        [HttpGet("{id}/export-excel")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ExportExcel(int id)
+        {
+            var hd = await _context.HoatDongs.FindAsync(id);
+            if (hd == null) return NotFound("Không tìm thấy hoạt động.");
+
+            ExcelPackage.License.SetNonCommercialPersonal("DoanVienAPI");
+
+            var list = await _context.DangKyHoatDongs
+                .Where(dk => dk.HoatDongId == id)
+                .Include(dk => dk.SinhVien)
+                .OrderBy(dk => dk.SinhVien.MSSV)
+                .ToListAsync();
+
+            using (var package = new ExcelPackage())
+            {
+                var ws = package.Workbook.Worksheets.Add("DanhSachThamGia");
+
+                ws.Cells["A1:H1"].Merge = true;
+                ws.Cells["A1"].Value = $"DANH SÁCH THAM GIA: {hd.TenHoatDong.ToUpper()}";
+                ws.Cells["A1"].Style.Font.Size = 14;
+                ws.Cells["A1"].Style.Font.Bold = true;
+                ws.Cells["A1"].Style.Font.Color.SetColor(Color.FromArgb(10, 37, 64));
+                ws.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                ws.Cells["A2:H2"].Merge = true;
+                ws.Cells["A2"].Value = $"Thời gian: {hd.ThoiGianBatDau:dd/MM/yyyy HH:mm} | Địa điểm: {hd.DiaDiem ?? "Chưa cập nhật"} | Điểm RL: +{hd.DiemCong}";
+                ws.Cells["A2"].Style.Font.Italic = true;
+                ws.Cells["A2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                string[] headers = { "STT", "MSSV", "Họ và Tên", "Chi đoàn / Lớp", "Khoa", "Ngày đăng ký", "Thời gian Check-in", "Trạng thái" };
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    ws.Cells[4, i + 1].Value = headers[i];
+                    ws.Cells[4, i + 1].Style.Font.Bold = true;
+                    ws.Cells[4, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    ws.Cells[4, i + 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(237, 242, 250));
+                    ws.Cells[4, i + 1].Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(203, 213, 225));
+                    ws.Cells[4, i + 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                }
+
+                int row = 5;
+                int stt = 1;
+                foreach (var dk in list)
+                {
+                    ws.Cells[row, 1].Value = stt++;
+                    ws.Cells[row, 2].Value = dk.SinhVien?.MSSV ?? "";
+                    ws.Cells[row, 3].Value = dk.SinhVien?.HoTen ?? "";
+                    ws.Cells[row, 4].Value = dk.SinhVien?.Lop ?? "";
+                    ws.Cells[row, 5].Value = dk.SinhVien?.Khoa ?? "";
+                    ws.Cells[row, 6].Value = dk.NgayDangKy.ToString("dd/MM/yyyy HH:mm");
+                    ws.Cells[row, 7].Value = dk.ThoiGianCheckIn.HasValue ? dk.ThoiGianCheckIn.Value.ToString("dd/MM/yyyy HH:mm") : "-";
+                    ws.Cells[row, 8].Value = dk.TrangThai == "DaThamGia" ? "Đã tham gia" : "Đã đăng ký";
+
+                    for (int col = 1; col <= 8; col++)
+                    {
+                        ws.Cells[row, col].Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(229, 231, 235));
+                    }
+                    row++;
+                }
+
+                ws.Cells.AutoFitColumns();
+                var fileBytes = package.GetAsByteArray();
+                return File(
+                    fileBytes,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    $"DanhSach_HD{id}_{DateTime.Now:yyyyMMdd}.xlsx"
+                );
+            }
+        }
+
+        // 4. API DUYỆT / CHECK-IN CHO SINH VIÊN (Chỉ Admin)
         [HttpPost("checkin/{dangKyId}")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> CheckIn(int dangKyId)
         {
             var dk = await _context.DangKyHoatDongs.FindAsync(dangKyId);
