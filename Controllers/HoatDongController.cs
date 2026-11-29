@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using QRCoder;
 using System.Text.Json;   
 using System.Drawing;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 
 namespace DoanVienAPI.Controllers
 {
@@ -227,6 +229,79 @@ namespace DoanVienAPI.Controllers
                 .ToListAsync();
 
             return Ok(list);
+        }
+
+        // 3b. XUẤT EXCEL DANH SÁCH THAM GIA HOẠT ĐỘNG (Chỉ Admin)
+        [HttpGet("{id}/export-excel")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ExportExcel(int id)
+        {
+            var hd = await _context.HoatDongs.FindAsync(id);
+            if (hd == null) return NotFound("Không tìm thấy hoạt động.");
+
+            ExcelPackage.License.SetNonCommercialPersonal("DoanVienAPI");
+
+            var list = await _context.DangKyHoatDongs
+                .Where(dk => dk.HoatDongId == id)
+                .Include(dk => dk.SinhVien)
+                .OrderBy(dk => dk.SinhVien.MSSV)
+                .ToListAsync();
+
+            using (var package = new ExcelPackage())
+            {
+                var ws = package.Workbook.Worksheets.Add("DanhSachThamGia");
+
+                ws.Cells["A1:H1"].Merge = true;
+                ws.Cells["A1"].Value = $"DANH SÁCH THAM GIA: {hd.TenHoatDong.ToUpper()}";
+                ws.Cells["A1"].Style.Font.Size = 14;
+                ws.Cells["A1"].Style.Font.Bold = true;
+                ws.Cells["A1"].Style.Font.Color.SetColor(Color.FromArgb(10, 37, 64));
+                ws.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                ws.Cells["A2:H2"].Merge = true;
+                ws.Cells["A2"].Value = $"Thời gian: {hd.ThoiGianBatDau:dd/MM/yyyy HH:mm} | Địa điểm: {hd.DiaDiem ?? "Chưa cập nhật"} | Điểm RL: +{hd.DiemCong}";
+                ws.Cells["A2"].Style.Font.Italic = true;
+                ws.Cells["A2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+
+                string[] headers = { "STT", "MSSV", "Họ và Tên", "Chi đoàn / Lớp", "Khoa", "Ngày đăng ký", "Thời gian Check-in", "Trạng thái" };
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    ws.Cells[4, i + 1].Value = headers[i];
+                    ws.Cells[4, i + 1].Style.Font.Bold = true;
+                    ws.Cells[4, i + 1].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    ws.Cells[4, i + 1].Style.Fill.BackgroundColor.SetColor(Color.FromArgb(237, 242, 250));
+                    ws.Cells[4, i + 1].Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(203, 213, 225));
+                    ws.Cells[4, i + 1].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
+                }
+
+                int row = 5;
+                int stt = 1;
+                foreach (var dk in list)
+                {
+                    ws.Cells[row, 1].Value = stt++;
+                    ws.Cells[row, 2].Value = dk.SinhVien?.MSSV ?? "";
+                    ws.Cells[row, 3].Value = dk.SinhVien?.HoTen ?? "";
+                    ws.Cells[row, 4].Value = dk.SinhVien?.Lop ?? "";
+                    ws.Cells[row, 5].Value = dk.SinhVien?.Khoa ?? "";
+                    ws.Cells[row, 6].Value = dk.NgayDangKy.ToString("dd/MM/yyyy HH:mm");
+                    ws.Cells[row, 7].Value = dk.ThoiGianCheckIn.HasValue ? dk.ThoiGianCheckIn.Value.ToString("dd/MM/yyyy HH:mm") : "-";
+                    ws.Cells[row, 8].Value = dk.TrangThai == "DaThamGia" ? "Đã tham gia" : "Đã đăng ký";
+
+                    for (int col = 1; col <= 8; col++)
+                    {
+                        ws.Cells[row, col].Style.Border.BorderAround(ExcelBorderStyle.Thin, Color.FromArgb(229, 231, 235));
+                    }
+                    row++;
+                }
+
+                ws.Cells.AutoFitColumns();
+                var fileBytes = package.GetAsByteArray();
+                return File(
+                    fileBytes,
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    $"DanhSach_HD{id}_{DateTime.Now:yyyyMMdd}.xlsx"
+                );
+            }
         }
 
         // 4. API DUYỆT / CHECK-IN CHO SINH VIÊN (Chỉ Admin)

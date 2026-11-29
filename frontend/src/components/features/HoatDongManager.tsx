@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { hoatDongApi } from '../../api/hoatDongApi';
 import type { HoatDong, DangKyHoatDong } from '../../types';
 import {
@@ -21,6 +22,7 @@ import {
   Check,
   Hourglass,
   User,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 export const HoatDongManager: React.FC = () => {
@@ -207,6 +209,23 @@ export const HoatDongManager: React.FC = () => {
       console.error(err);
     } finally {
       setLoadingRegistrations(false);
+    }
+  };
+
+  // 4b. Xuất Excel danh sách sinh viên của hoạt động
+  const handleExportActivityExcel = async (hd: HoatDong) => {
+    try {
+      const blob = await hoatDongApi.exportExcel(hd.id);
+      const url = window.URL.createObjectURL(new Blob([blob]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `DanhSach_HD${hd.id}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      alert('Xuất file Excel thất bại!');
     }
   };
 
@@ -421,7 +440,12 @@ export const HoatDongManager: React.FC = () => {
 
                     {/* Tên & Loại hoạt động */}
                     <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-900">{item.tenHoatDong}</div>
+                      <Link
+                        href={`/admin/hoat-dong/${item.id}`}
+                        className="font-bold text-slate-900 hover:text-[#0047AB] hover:underline transition inline-block"
+                      >
+                        {item.tenHoatDong}
+                      </Link>
                       <div className="flex items-center gap-2 mt-1 flex-wrap">
                         {renderLoaiHoatDongBadge(item.loaiHoatDong)}
                         <span className="text-xs text-slate-500 flex items-center gap-1">
@@ -490,14 +514,14 @@ export const HoatDongManager: React.FC = () => {
                     {/* NHÓM NÚT TRÒN (btn-group rounded-pill) */}
                     <td className="py-3.5 px-4 text-center">
                       <div className="inline-flex rounded-full border border-slate-200 bg-white p-0.5 shadow-xs overflow-hidden">
-                        {/* 1. Nút Xem chi tiết (Details) */}
-                        <button
-                          onClick={() => handleOpenDetails(item)}
-                          className="p-1.5 text-sky-600 hover:bg-sky-50 transition border-r border-slate-100"
+                        {/* 1. Nút Xem chi tiết (Mở trang chi tiết hoạt động) */}
+                        <Link
+                          href={`/admin/hoat-dong/${item.id}`}
+                          className="p-1.5 text-sky-600 hover:bg-sky-50 transition border-r border-slate-100 inline-flex items-center"
                           title="Xem chi tiết & danh sách sinh viên"
                         >
                           <Eye className="h-4 w-4" />
-                        </button>
+                        </Link>
 
                         {/* 2. Nút Mã QR (QR Code) */}
                         <button
@@ -534,10 +558,7 @@ export const HoatDongManager: React.FC = () => {
           </div>
         )}
       </div>
-
-      {/* ============================================================ */}
       {/* MODAL 1: TẠO MỚI HOẠT ĐỘNG (CHUẨN Views/Admin/Create.cshtml) */}
-      {/* ============================================================ */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 sm:p-8 shadow-2xl my-8">
@@ -760,10 +781,7 @@ export const HoatDongManager: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* ============================================================ */}
       {/* MODAL 2: CHỈNH SỬA HOẠT ĐỘNG (CHUẨN Views/Admin/Edit.cshtml) */}
-      {/* ============================================================ */}
       {showEditModal && editHoatDong && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 sm:p-8 shadow-2xl my-8">
@@ -978,10 +996,7 @@ export const HoatDongManager: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* ============================================================ */}
       {/* MODAL 3: CHI TIẾT HOẠT ĐỘNG & CHECK-IN (Views/Admin/Details) */}
-      {/* ============================================================ */}
       {detailsActivity && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
           <div className="w-full max-w-4xl rounded-2xl bg-white p-6 sm:p-8 shadow-2xl my-8">
@@ -1007,12 +1022,21 @@ export const HoatDongManager: React.FC = () => {
                 </div>
               </div>
 
-              <button
-                onClick={() => setDetailsActivity(null)}
-                className="rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 self-start sm:self-auto"
-              >
-                Quay lại
-              </button>
+              <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                <button
+                  onClick={() => handleExportActivityExcel(detailsActivity)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                  Xuất Excel
+                </button>
+                <button
+                  onClick={() => setDetailsActivity(null)}
+                  className="rounded-lg border border-slate-200 px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Quay lại
+                </button>
+              </div>
             </div>
 
             {/* Bảng sinh viên đăng ký */}
@@ -1093,10 +1117,7 @@ export const HoatDongManager: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* ============================================================ */}
       {/* MODAL 4: MÃ QR ĐIỂM DANH (Views/Admin/HoatDong.cshtml qrModal) */}
-      {/* ============================================================ */}
       {selectedQrActivity && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-sm rounded-3xl bg-white shadow-2xl overflow-hidden text-center">

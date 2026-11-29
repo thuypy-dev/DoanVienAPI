@@ -141,7 +141,14 @@ export default function AdminDashboardPage() {
               <tbody className="divide-y divide-slate-100">
                 {hoatDongs.slice(0, 6).map((hd) => (
                   <tr key={hd.id} className="hover:bg-slate-50/80 transition">
-                    <td className="py-3.5 px-4 font-semibold text-slate-800">{hd.tenHoatDong}</td>
+                    <td className="py-3.5 px-4 font-semibold text-slate-800">
+                      <Link
+                        href={`/admin/hoat-dong/${hd.id}`}
+                        className="hover:text-[#0047AB] hover:underline transition"
+                      >
+                        {hd.tenHoatDong}
+                      </Link>
+                    </td>
                     <td className="py-3.5 px-4">{hd.diaDiem || 'Chưa có'}</td>
                     <td className="py-3.5 px-4 text-xs text-slate-500">
                       {new Date(hd.thoiGianBatDau).toLocaleString('vi-VN')}
@@ -153,8 +160,8 @@ export default function AdminDashboardPage() {
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <Link
-                        href={`/admin/hoat-dong`}
-                        className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600 hover:bg-blue-100 transition"
+                        href={`/admin/hoat-dong/${hd.id}`}
+                        className="rounded-md bg-[#EDF2FA] px-2.5 py-1 text-xs font-semibold text-[#0047AB] hover:bg-[#DCE6F7] transition"
                       >
                         Quản lý
                       </Link>

@@ -21,10 +21,7 @@ namespace DoanVienAPI.Controllers
         {
             _context = context;
         }
-
-        // ==========================================
         // DÀNH CHO ADMIN & BAN CHẤP HÀNH
-        // ==========================================
 
         // 1. GET: api/ChungNhan (Danh sách chứng nhận điện tử có bộ lọc & thống kê)
         [HttpGet]
@@ -274,7 +271,7 @@ namespace DoanVienAPI.Controllers
                 ws.Cells["A1"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
                 ws.Cells["A2:I2"].Merge = true;
-                ws.Cells["A2"].Value = $"Ngày xuất báo cáo: {DateTime.Now:dd/MM/yyyy HH:mm} | Đơn vị: Đoàn Thanh Niên HUTECH";
+                ws.Cells["A2"].Value = $"Ngày xuất báo cáo: {DateTime.Now:dd/MM/yyyy HH:mm} | Đơn vị: Đoàn Thanh Niên";
                 ws.Cells["A2"].Style.Font.Italic = true;
                 ws.Cells["A2"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Center;
 
@@ -319,10 +316,7 @@ namespace DoanVienAPI.Controllers
                 return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
             }
         }
-
-        // ==========================================
         // DÀNH CHO SINH VIÊN (CỔNG ĐOÀN VIÊN)
-        // ==========================================
 
         // 6. GET: api/ChungNhan/me (Danh sách chứng nhận điện tử cá nhân)
         [HttpGet("me")]
@@ -376,10 +370,7 @@ namespace DoanVienAPI.Controllers
                 items = certificates
             });
         }
-
-        // ==========================================
         // TRA CỨU CÔNG KHAI (VERIFY CERTIFICATE)
-        // ==========================================
 
         // 7. GET: api/ChungNhan/verify/{maChungNhan} (Tra cứu công khai không cần đăng nhập)
         [HttpGet("verify/{maChungNhan}")]
@@ -425,7 +416,7 @@ namespace DoanVienAPI.Controllers
                     thoiGianBatDau = cert.HoatDong?.ThoiGianBatDau,
                     thoiGianKetThuc = cert.HoatDong?.ThoiGianKetThuc,
                     diaDiem = cert.HoatDong?.DiaDiem,
-                    donViCap = "Đoàn Trường Đại học Công nghệ TP.HCM - HUTECH",
+                    donViCap = "Ban Chấp Hành Đoàn Trường",
                     nguoiKy = "Ban Thường Vụ Đoàn Trường"
                 }
             });

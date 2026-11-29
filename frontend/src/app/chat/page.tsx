@@ -8,7 +8,7 @@ import ChatRoom from '@/components/features/ChatRoom';
 export default function ChatPage() {
   return (
     <ProtectedRoute>
-      <MainLayout>
+      <MainLayout fullBleed>
         <ChatRoom />
       </MainLayout>
     </ProtectedRoute>

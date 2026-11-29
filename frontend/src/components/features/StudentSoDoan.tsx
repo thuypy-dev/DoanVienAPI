@@ -14,7 +14,6 @@ import {
   ShieldCheck,
   Building2,
   Clock,
-  Sparkles,
   Info,
   ArrowRight,
   BookOpen,
@@ -61,7 +60,7 @@ export const StudentSoDoan: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div className="flex items-center gap-2">
-          <div className="p-2.5 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-xl text-white shadow-md shadow-purple-500/20">
+          <div className="p-2.5 bg-[#0A2540] rounded-xl text-white shadow-md shadow-purple-500/20">
             <FolderArchive className="w-6 h-6" />
           </div>
           <div>
@@ -76,7 +75,7 @@ export const StudentSoDoan: React.FC = () => {
           href="/portal/profile"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 shadow-sm transition self-start md:self-auto"
         >
-          <BookOpen className="w-4 h-4 text-purple-600" />
+          <BookOpen className="w-4 h-4 text-[#0047AB]" />
           Xem Thẻ Đoàn Điện Tử
         </Link>
       </div>
@@ -127,7 +126,7 @@ export const StudentSoDoan: React.FC = () => {
         <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Vị trí lưu trữ</span>
           <div className="mt-2 flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
+            <div className="p-2 rounded-xl bg-[#EDF2FA] text-[#0047AB]">
               <MapPin className="w-5 h-5" />
             </div>
             <div>
@@ -168,7 +167,7 @@ export const StudentSoDoan: React.FC = () => {
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div className="p-5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-purple-600" />
+            <FileText className="w-5 h-5 text-[#0047AB]" />
             <h2 className="text-base font-bold text-slate-900">Chi Tiết Hồ Sơ Đoàn Viên Bản Giấy</h2>
           </div>
           <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-100 text-slate-700">
@@ -221,7 +220,7 @@ export const StudentSoDoan: React.FC = () => {
             </div>
             <div className="flex justify-between py-2 border-b border-slate-100">
               <span className="text-slate-500">Địa điểm lưu hồ sơ:</span>
-              <span className="font-semibold text-purple-700">{soDoan?.viTriLuuTru || 'Kho Lưu Trữ Đoàn'}</span>
+              <span className="font-semibold text-[#0047AB]">{soDoan?.viTriLuuTru || 'Kho Lưu Trữ Đoàn'}</span>
             </div>
           </div>
         </div>
@@ -232,7 +231,7 @@ export const StudentSoDoan: React.FC = () => {
         {/* Hướng dẫn rút sổ đoàn */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-2">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-            <ArrowRight className="w-4 h-4 text-purple-600" />
+            <ArrowRight className="w-4 h-4 text-[#0047AB]" />
             Thủ tục Rút Sổ Đoàn (Khi tốt nghiệp / Chuyển trường)
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">

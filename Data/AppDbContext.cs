@@ -18,6 +18,7 @@ namespace DoanVienAPI.Data
         public DbSet<DoanPhi> DoanPhis { get; set; }
         public DbSet<XepLoaiDoanVien> XepLoaiDoanViens { get; set; }
         public DbSet<SoDoan> SoDoans { get; set; }
+        public DbSet<PasswordResetOtp> PasswordResetOtps { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

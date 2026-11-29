@@ -77,4 +77,12 @@ export const hoatDongApi = {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
     return `${baseUrl}/HoatDong/qr/${hoatDongId}`;
   },
+
+  // Xuất Excel danh sách sinh viên tham gia hoạt động (Admin)
+  exportExcel: async (hoatDongId: number): Promise<Blob> => {
+    const response = await axiosClient.get(`/HoatDong/${hoatDongId}/export-excel`, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
 };

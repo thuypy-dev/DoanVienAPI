@@ -13,7 +13,6 @@ import {
   RotateCcw,
   Check,
   X,
-  Sparkles,
   ShieldCheck,
   Star,
   TrendingUp,
@@ -385,11 +384,11 @@ export const XepLoaiManager: React.FC = () => {
         <div className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">ĐV Ưu Tú</span>
-            <div className="p-2 rounded-xl bg-purple-50 text-purple-600">
-              <Sparkles className="w-4 h-4" />
+            <div className="p-2 rounded-xl bg-[#EDF2FA] text-[#0047AB]">
+              <Award className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-bold text-purple-800">
+          <div className="mt-2 text-2xl font-bold text-[#0A2540]">
             {stats.soLuongUuTu} <span className="text-xs font-normal text-slate-500">được xét</span>
           </div>
         </div>
@@ -591,8 +590,8 @@ export const XepLoaiManager: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                           <span className="font-mono text-xs text-slate-500">{item.mssv}</span>
                           {item.laDoanVienUuTu && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-100 text-purple-700">
-                              <Sparkles className="w-2.5 h-2.5" /> ĐV Ưu tú
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EDF2FA] text-[#0047AB]">
+                              <Award className="w-2.5 h-2.5" /> ĐV Ưu tú
                             </span>
                           )}
                         </div>
@@ -677,12 +676,12 @@ export const XepLoaiManager: React.FC = () => {
                               onClick={() => handleToggleUuTu(item)}
                               className={`p-1 rounded-lg text-xs transition ${
                                 item.laDoanVienUuTu
-                                  ? 'bg-purple-100 text-purple-700 hover:bg-purple-200'
-                                  : 'text-slate-400 hover:text-purple-600 hover:bg-purple-50'
+                                  ? 'bg-[#EDF2FA] text-[#0047AB] hover:bg-[#DCE6F7]'
+                                  : 'text-slate-400 hover:text-[#0047AB] hover:bg-[#EDF2FA]'
                               }`}
                               title={item.laDoanVienUuTu ? 'Đang là ĐV Ưu tú' : 'Xét tặng ĐV Ưu tú'}
                             >
-                              <Sparkles className="w-4 h-4" />
+                              <Award className="w-4 h-4" />
                             </button>
                           )}
                         </div>

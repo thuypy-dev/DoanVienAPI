@@ -1,7 +1,61 @@
 @import "tailwindcss";
 
+:root {
+  --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --surface-paper: #F7F7F5;
+  --surface-card: #FFFFFF;
+  --ink-primary: #141619;
+  --ink-secondary: #5A606B;
+  --border-stone: #E4E4E0;
+  --brand-cobalt: #0047AB;
+  --brand-navy: #0A2540;
+  --brand-crimson: #C81E1E;
+}
+
 body {
-  background-color: rgb(248 250 252);
-  color: rgb(30 41 59);
+  background-color: var(--surface-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lưới kỹ thuật mảnh dùng cho banner/split-panel thay cho glow mờ */
+.bg-architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bg-paper-grid {
+  background-image:
+    linear-gradient(to right, rgba(20, 22, 25, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 22, 25, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Thanh cuộn tinh gọn đồng bộ nền sáng/tối */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D4D4CE;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #A8A8A0;
 }

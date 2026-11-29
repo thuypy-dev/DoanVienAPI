@@ -20,7 +20,6 @@ import {
   X,
   ExternalLink,
   QrCode,
-  Sparkles,
   Check,
   Building2,
   ShieldCheck,
@@ -232,24 +231,26 @@ export const ChungNhanManager: React.FC = () => {
       )}
 
       {/* Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-2">
-          <div className="p-2 bg-gradient-to-tr from-cyan-600 to-blue-600 rounded-xl text-white shadow-md shadow-cyan-500/20">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-[#0047AB] rounded-lg text-white shrink-0">
             <Award className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Quản Lý Cấp Giấy Chứng Nhận Điện Tử</h1>
-            <p className="text-sm text-slate-500">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Quản Lý Cấp Giấy Chứng Nhận Điện Tử
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
               Cấp chứng nhận hoàn thành hoạt động tình nguyện, phong trào Đoàn và quản lý mã QR tra cứu
             </p>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Action Buttons - 1 hàng ngang gọn gàng */}
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           <button
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-50 transition whitespace-nowrap cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
             Xuất Excel
@@ -257,18 +258,18 @@ export const ChungNhanManager: React.FC = () => {
 
           <button
             onClick={handleOpenSingleModal}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-50 transition whitespace-nowrap cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-blue-600" />
+            <Plus className="w-4 h-4 text-[#0047AB]" />
             Cấp Đơn Lẻ
           </button>
 
           <button
             onClick={handleOpenBatchModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 shadow-md shadow-blue-600/20 transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0047AB] text-white text-xs sm:text-sm font-semibold hover:bg-[#003A8C] transition whitespace-nowrap cursor-pointer"
           >
-            <Sparkles className="w-4 h-4" />
-            Cấp Hàng Loạt Theo Hoạt Động
+            <CheckCircle2 className="w-4 h-4" />
+            Cấp Hàng Loạt
           </button>
         </div>
       </div>
@@ -524,7 +525,7 @@ export const ChungNhanManager: React.FC = () => {
           <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
             <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2 text-slate-900 font-bold text-lg">
-                <Sparkles className="w-5 h-5 text-blue-600" />
+                <Award className="w-5 h-5 text-[#0047AB]" />
                 Cấp Chứng Nhận Hàng Loạt
               </div>
               <button
@@ -714,7 +715,7 @@ export const ChungNhanManager: React.FC = () => {
                       Đoàn TNCS Hồ Chí Minh
                     </p>
                     <p className="text-xs uppercase font-bold tracking-wider text-blue-900">
-                      Đoàn Trường Đại học Công nghệ TP.HCM - HUTECH
+                      Ban Chấp Hành Đoàn Trường
                     </p>
                     <div className="w-24 h-0.5 bg-amber-500 mx-auto mt-1" />
                   </div>
@@ -785,7 +786,7 @@ export const ChungNhanManager: React.FC = () => {
                       </p>
                       {/* Giả lập con dấu đỏ */}
                       <div className="inline-block p-1 text-[10px] font-bold text-rose-700 border-2 border-rose-600 rounded-full px-3 py-1 rotate-[-4deg] opacity-90 mt-1 select-none">
-                        ★ ĐOÀN TNCS HỒ CHÍ MINH HUTECH ★
+                        ★ ĐOÀN TNCS HỒ CHÍ MINH ★
                       </div>
                     </div>
                   </div>

@@ -23,6 +23,7 @@ export interface LoginResponse {
   hoTen?: string;
   mssv?: string;
   lop?: string;
+  chucVuDoan?: string;
 }
 
 export interface HoatDong {
@@ -63,6 +64,21 @@ export interface ChatMessage {
   message: string;
   timestamp: string;
   isRead?: boolean;
+  receiver?: string;
+  roomId?: string;
+  senderType?: 'Student' | 'Admin' | 'Bot' | string;
+}
+
+export interface ConversationSummary {
+  roomId: string;
+  user: string;
+  mssv?: string;
+  lop?: string;
+  khoa?: string;
+  lastMessage: string;
+  lastTime: string;
+  unreadCount: number;
+  category?: 'phongtrao' | 'doanphi' | 'sodoan' | 'bot' | 'chung';
 }
 
 export interface DoanPhi {
