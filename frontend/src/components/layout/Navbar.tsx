@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
-import { Bell, LogOut, User as UserIcon, Shield, Globe, ChevronRight, Menu } from 'lucide-react';
+import { Bell, LogOut, User as UserIcon, Shield, Globe, ChevronRight, ChevronDown, KeyRound, Menu } from 'lucide-react';
 import BrandMark from '../common/BrandMark';
 
 interface NavbarProps {
@@ -15,6 +15,33 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({ bellCount = 0, onToggleSidebar }) => {
   const { user, isAdmin, logout } = useAuth();
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
+
+  const profileHref = isAdmin ? '/admin/profile' : '/portal/profile';
+  const passwordHref = isAdmin ? '/admin/profile#doi-mat-khau' : '/portal/profile#doi-mat-khau';
 
   const getBreadcrumbItems = (): { label: string; href?: string }[] => {
     const rootHref = isAdmin ? '/admin' : '/portal';
@@ -37,6 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({ bellCount = 0, onToggleSidebar }
     if (pathname.startsWith('/admin/xep-loai')) return [{ label: rootLabel, href: '/admin' }, { label: 'Bình bầu & Xếp loại' }];
     if (pathname.startsWith('/admin/chung-nhan')) return [{ label: rootLabel, href: '/admin' }, { label: 'Cấp Chứng nhận' }];
     if (pathname.startsWith('/admin/settings')) return [{ label: rootLabel, href: '/admin' }, { label: 'Cài đặt Hệ thống' }];
+    if (pathname.startsWith('/admin/profile')) return [{ label: rootLabel, href: '/admin' }, { label: 'Hồ sơ cá nhân' }];
     if (pathname === '/portal') return [{ label: rootLabel, href: '/portal' }, { label: 'Trang chủ Hoạt động' }];
     if (pathname.startsWith('/portal/lich-su')) return [{ label: rootLabel, href: '/portal' }, { label: 'Lịch sử & Điểm danh' }];
     if (pathname.startsWith('/portal/doan-phi')) return [{ label: rootLabel, href: '/portal' }, { label: 'Đoàn phí của tôi' }];
@@ -120,29 +148,91 @@ export const Navbar: React.FC<NavbarProps> = ({ bellCount = 0, onToggleSidebar }
           )}
         </Link>
 
-        <div className="flex items-center gap-2.5 border-l border-[#E4E4E0] pl-2.5">
-          <div className="hidden sm:flex flex-col text-right">
-            <span className="text-xs font-bold text-[#141619] leading-tight">
-              {user?.hoTen || user?.mssv || 'Người dùng'}
-            </span>
-            <span className="font-mono-num text-[11px] text-[#5A606B]">
-              {isAdmin ? 'ADMIN' : `MSSV: ${user?.mssv || 'N/A'}`}
-            </span>
-          </div>
+        <div ref={menuRef} className="relative flex items-center gap-2 border-l border-[#E4E4E0] pl-2.5">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-[#F7F7F5] transition cursor-pointer"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+          >
+            <div className="hidden sm:flex flex-col text-right">
+              <span className="text-xs font-bold text-[#141619] leading-tight">
+                {user?.hoTen || user?.mssv || 'Người dùng'}
+              </span>
+              <span className="font-mono-num text-[11px] text-[#5A606B]">
+                {isAdmin ? 'ADMIN' : `MSSV: ${user?.mssv || 'N/A'}`}
+              </span>
+            </div>
 
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F7F7F5] text-[#141619] border border-[#E4E4E0] overflow-hidden shrink-0">
-            {user?.avatarUrl ? (
-              <img
-                src={user.avatarUrl}
-                alt="Avatar"
-                className="h-full w-full object-cover"
-              />
-            ) : isAdmin ? (
-              <Shield className="h-4 w-4 text-[#0047AB]" />
-            ) : (
-              <UserIcon className="h-4 w-4 text-[#5A606B]" />
-            )}
-          </div>
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F7F7F5] text-[#141619] border border-[#E4E4E0] overflow-hidden shrink-0">
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt="Avatar"
+                  className="h-full w-full object-cover"
+                />
+              ) : isAdmin ? (
+                <Shield className="h-4 w-4 text-[#0047AB]" />
+              ) : (
+                <UserIcon className="h-4 w-4 text-[#5A606B]" />
+              )}
+            </div>
+
+            <ChevronDown className={`h-3.5 w-3.5 text-[#5A606B] transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-full mt-2 w-56 rounded-lg border border-[#E4E4E0] bg-white py-1.5 shadow-lg z-50"
+            >
+              <div className="border-b border-[#E4E4E0] px-3.5 py-2">
+                <p className="truncate text-xs font-bold text-[#141619]">
+                  {user?.hoTen || user?.mssv || 'Người dùng'}
+                </p>
+                <p className="font-mono-num truncate text-[11px] text-[#5A606B]">
+                  {isAdmin ? 'Quản trị viên (ADMIN)' : `MSSV: ${user?.mssv || 'N/A'}`}
+                </p>
+              </div>
+
+              <div className="py-1">
+                <Link
+                  href={profileHref}
+                  onClick={() => setMenuOpen(false)}
+                  role="menuitem"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#141619] hover:bg-[#F7F7F5] transition"
+                >
+                  <UserIcon className="h-3.5 w-3.5 text-[#0047AB]" />
+                  <span>Hồ sơ cá nhân</span>
+                </Link>
+                <Link
+                  href={passwordHref}
+                  onClick={() => setMenuOpen(false)}
+                  role="menuitem"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-[#141619] hover:bg-[#F7F7F5] transition"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-[#0047AB]" />
+                  <span>Đổi mật khẩu</span>
+                </Link>
+              </div>
+
+              <div className="border-t border-[#E4E4E0] pt-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    logout();
+                  }}
+                  className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-[#C81E1E] hover:bg-[#FEF2F2] transition cursor-pointer"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           <button
             onClick={logout}

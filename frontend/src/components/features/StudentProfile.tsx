@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import { sinhVienApi } from '../../api/sinhVienApi';
@@ -39,6 +39,18 @@ export const StudentProfile: React.FC = () => {
   const [pwdLoading, setPwdLoading] = useState(false);
   const [pwdError, setPwdError] = useState<string | null>(null);
   const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    const syncHash = () => {
+      if (typeof window !== 'undefined' && window.location.hash === '#doi-mat-khau') {
+        setShowPasswordForm(true);
+        document.getElementById('doi-mat-khau')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    };
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -346,7 +358,7 @@ export const StudentProfile: React.FC = () => {
       {/* ============================================================ */}
       {/* BẢO MẬT & ĐỔI MẬT KHẨU */}
       {/* ============================================================ */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+      <div id="doi-mat-khau" className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
