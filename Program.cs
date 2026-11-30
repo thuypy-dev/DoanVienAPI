@@ -186,9 +186,6 @@ using (var scope = app.Services.CreateScope())
             logger.LogInformation("🔄 Đang kiểm tra và áp dụng Migration database (Lần {Retry}/15)...", retry);
             context.Database.Migrate();
             logger.LogInformation("✅ Database Migration thành công!");
-
-            // Nạp dữ liệu mẫu ban đầu nếu database mới tạo
-            DbSeeder.SeedData(context, logger);
             break;
         }
         catch (Exception ex)

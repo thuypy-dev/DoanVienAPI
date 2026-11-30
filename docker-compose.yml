@@ -73,6 +73,23 @@ services:
     networks:
       - doanvien-network
 
+  seeder:
+    build:
+      context: .
+      dockerfile: prisma/Dockerfile
+    container_name: doanvien-seeder
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATABASE_URL=sqlserver://db:1433;database=${DB_NAME:-DoanVienDB};user=${DB_USER:-sa};password=${DB_PASSWORD:-${MSSQL_SA_PASSWORD:-your_strong_password_here}};trustServerCertificate=true
+    depends_on:
+      - db
+      - backend
+    networks:
+      - doanvien-network
+
 volumes:
   mssql-data:
   uploads-data:

@@ -353,6 +353,7 @@ async function main() {
           TrangThai: hd.TrangThai,
           LoaiHoatDong: hd.LoaiHoatDong,
           SoLuongGioiHan: hd.SoLuongGioiHan,
+          ...(!existing.ImageUrl && hd.ImageUrl ? { ImageUrl: hd.ImageUrl } : {}),
         },
       });
       seededActivities.push(updatedHd);
