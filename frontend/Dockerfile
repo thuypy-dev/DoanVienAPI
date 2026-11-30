@@ -15,6 +15,9 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
+ARG BACKEND_INTERNAL_URL=http://backend:5000
+ENV BACKEND_INTERNAL_URL=${BACKEND_INTERNAL_URL}
+
 RUN npm run build
 
 # 3. Môi trường Production chạy độc lập
