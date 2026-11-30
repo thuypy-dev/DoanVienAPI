@@ -43,6 +43,7 @@ services:
       - EMAIL_ADMIN=${EMAIL_ADMIN:-admin@qldoanvien.id.vn}
     volumes:
       - ./wwwroot/uploads:/app/wwwroot/uploads
+      - ./App_Data:/app/App_Data
     depends_on:
       - db
     networks:
