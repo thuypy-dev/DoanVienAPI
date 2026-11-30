@@ -1,11 +1,32 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MapPin, Phone, Mail, Check } from 'lucide-react';
 import BrandMark from '../common/BrandMark';
+import { settingsApi, SystemSettings } from '../../api/settingsApi';
 
 export const PublicFooter: React.FC = () => {
+  const [settings, setSettings] = useState<Partial<SystemSettings>>({});
+
+  useEffect(() => {
+    let active = true;
+    settingsApi
+      .getPublic()
+      .then((data) => {
+        if (active && data) setSettings(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const tenDonVi = settings.tenDonVi || 'Đoàn Thanh Niên - Hội Sinh Viên';
+  const diaChi = settings.diaChiVanPhong || 'Văn phòng Đoàn Thanh niên - Tầng 1';
+  const email = settings.emailLienHe || 'doanthanhnien@university.edu.vn';
+  const hotline = settings.hotline || '(028) 3899 9999';
+
   return (
     <footer className="border-t border-[#E4E4E0] bg-white text-[#5A606B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -14,7 +35,7 @@ export const PublicFooter: React.FC = () => {
             <div className="flex items-center gap-2.5">
               <BrandMark className="h-7 w-7 shrink-0" />
               <span className="font-extrabold text-[#0A2540] tracking-tight text-sm uppercase">
-                Đoàn Thanh Niên - Hội Sinh Viên
+                {tenDonVi}
               </span>
             </div>
             <p className="text-xs text-[#5A606B] max-w-sm leading-relaxed">
@@ -59,22 +80,22 @@ export const PublicFooter: React.FC = () => {
             <div className="space-y-2 text-xs text-[#5A606B]">
               <div className="flex items-start gap-2">
                 <MapPin className="h-3.5 w-3.5 text-[#5A606B] shrink-0 mt-0.5" />
-                <span>Văn phòng Đoàn Thanh niên - Tầng 1</span>
+                <span>{diaChi}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="h-3.5 w-3.5 text-[#5A606B] shrink-0" />
-                <span>doanthanhnien@university.edu.vn</span>
+                <span>{email}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 text-[#5A606B] shrink-0" />
-                <span className="font-mono-num">(028) 3899 9999</span>
+                <span className="font-mono-num">{hotline}</span>
               </div>
             </div>
           </div>
         </div>
 
         <div className="mt-8 pt-6 border-t border-[#E4E4E0] flex flex-col sm:flex-row items-center justify-between text-xs text-[#5A606B] gap-2">
-          <div>&copy; {new Date().getFullYear()} Đoàn Thanh Niên. Tất cả các quyền được bảo lưu.</div>
+          <div>&copy; {new Date().getFullYear()} {tenDonVi}. Tất cả các quyền được bảo lưu.</div>
           <div className="flex items-center gap-4">
             <Link href="/verify" className="hover:text-[#141619] transition">Tra cứu chứng nhận</Link>
             <Link href="/chat" className="hover:text-[#141619] transition">Hỗ trợ</Link>
