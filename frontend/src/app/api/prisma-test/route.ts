@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getPrisma } from '@/lib/prisma';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
+    const prisma = getPrisma();
     const [sinhViensCount, hoatDongsCount, recentActivities] = await Promise.all([
       prisma.sinhViens.count(),
       prisma.hoatDongs.count(),
