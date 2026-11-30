@@ -43,7 +43,7 @@ graph LR
 ### 2.2. Models (`Models/`) & Dữ liệu (`Data/`, `Migrations/`, `prisma/`)
 * **Models chính:** `SinhVien.cs`, `HoatDong.cs`, `DangKyHoatDong.cs`, `DoanPhi.cs`, `SoDoan.cs`, `XepLoaiDoanVien.cs`, `ChungNhan.cs`, `ChatMessage.cs`, `PasswordResetOtp.cs`.
 * **DTO / Request Models:** `AuthModels.cs`, `LoginModel.cs`, `RegisterModel.cs`, `SendMessageModel.cs`.
-* **EF Core & Seed:** `Data/AppDbContext.cs`, `Data/DbSeeder.cs`, `Migrations/`, `prisma/schema.prisma`, `prisma/seed.mjs`.
+* **EF Core & Seed:** `Data/AppDbContext.cs`, `Migrations/`, `prisma/schema.prisma`, `prisma/seed.mjs`.
 * **Realtime & Email:** `Hubs/ChatHub.cs`, `Services/EmailService.cs`, `Services/AiBotService.cs`.
 
 ---
