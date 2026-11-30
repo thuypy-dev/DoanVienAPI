@@ -178,12 +178,12 @@ using (var scope = app.Services.CreateScope())
     var logger = services.GetRequiredService<ILogger<Program>>();
     var context = services.GetRequiredService<AppDbContext>();
 
-    // Thử lại tối đa 6 lần (chờ tối đa 30 giây) để SQL Server trong Docker kịp khởi động sẵn sàng
-    for (int retry = 1; retry <= 6; retry++)
+    // Thử lại tối đa 15 lần (chờ tối đa 75 giây) để SQL Server trong Docker kịp khởi động sẵn sàng
+    for (int retry = 1; retry <= 15; retry++)
     {
         try
         {
-            logger.LogInformation("🔄 Đang kiểm tra và áp dụng Migration database (Lần {Retry}/6)...", retry);
+            logger.LogInformation("🔄 Đang kiểm tra và áp dụng Migration database (Lần {Retry}/15)...", retry);
             context.Database.Migrate();
             logger.LogInformation("✅ Database Migration thành công!");
 
@@ -194,9 +194,9 @@ using (var scope = app.Services.CreateScope())
         catch (Exception ex)
         {
             logger.LogWarning("⏳ SQL Server chưa sẵn sàng: {Message}", ex.Message);
-            if (retry == 6)
+            if (retry == 15)
             {
-                logger.LogError(ex, "❌ Không thể kết nối cơ sở dữ liệu sau 6 lần thử.");
+                logger.LogError(ex, "❌ Không thể kết nối cơ sở dữ liệu sau 15 lần thử.");
             }
             else
             {
