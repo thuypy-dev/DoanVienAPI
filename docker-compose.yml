@@ -20,6 +20,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: backend
     container_name: doanvien-backend
     restart: unless-stopped
     ports:
@@ -51,8 +52,9 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: .
       dockerfile: Dockerfile
+      target: frontend
       args:
         - NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-${GOOGLE_CLIENT_ID:-}}
     container_name: doanvien-frontend
@@ -76,7 +78,8 @@ services:
   seeder:
     build:
       context: .
-      dockerfile: prisma/Dockerfile
+      dockerfile: Dockerfile
+      target: seeder
     container_name: doanvien-seeder
     restart: "no"
     env_file:
