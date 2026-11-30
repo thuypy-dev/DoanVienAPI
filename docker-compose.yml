@@ -43,8 +43,8 @@ services:
       - NAME_ADMIN=${NAME_ADMIN:-Quản Trị Viên Hệ Thống}
       - EMAIL_ADMIN=${EMAIL_ADMIN:-admin@qldoanvien.id.vn}
     volumes:
-      - ./wwwroot/uploads:/app/wwwroot/uploads
-      - ./App_Data:/app/App_Data
+      - uploads-data:/app/wwwroot/uploads
+      - app-data:/app/App_Data
     depends_on:
       - db
     networks:
@@ -74,6 +74,8 @@ services:
 
 volumes:
   mssql-data:
+  uploads-data:
+  app-data:
 
 networks:
   doanvien-network:
