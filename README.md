@@ -6,7 +6,7 @@ Dự án bao gồm:
 * **Backend:** ASP.NET Core 9 (Web API, SignalR, Entity Framework Core)
 * **Frontend Web:** Next.js 15 (React 19, TypeScript, Tailwind CSS)
 * **Cơ sở dữ liệu:** SQL Server 2022
-* **Mobile (Đang phát triển):** Flutter (kết nối qua REST API và SignalR)
+* **Mobile :** Flutter (kết nối qua REST API và SignalR)
 * **Đóng gói & Triển khai:** Docker & Docker Compose
 
 ---
@@ -67,7 +67,7 @@ Dự án đã được cấu hình sẵn Docker Compose, cơ sở dữ liệu v�
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/thuypy1209/DoanVienAPI.git
+git clone https://github.com/thuypy-dev/DoanVienAPI.git
 cd DoanVienAPI
 
 # 2. Tạo file cấu hình môi trường từ mẫu
@@ -80,7 +80,7 @@ cp .env.example .env
 *(Hoặc chạy trực tiếp bằng lệnh: `docker compose up -d --build`)*
 
 Sau khi khởi động xong:
-* **Frontend Web:** `http://localhost:3000`
+* **Frontend Web:** `http://localhost:3002`
 * **Backend API & Swagger:** `http://localhost:5000/swagger`
 
 ---
@@ -105,7 +105,7 @@ cd frontend
 npm install
 npm run dev
 ```
-*Frontend sẽ chạy tại `http://localhost:3000`.*
+*Frontend sẽ chạy tại `http://localhost:3002`.*
 
 ---
 
@@ -171,4 +171,4 @@ DoanVienAPI/
 ## 📄 Giấy phép & Tác giả
 
 Dự án được phát triển và duy trì bởi **Phan Đức Thụy** (thuypy1209).  
-Mọi ý kiến đóng góp hoặc báo cáo lỗi vui lòng tạo [Issue](https://github.com/thuypy1209/DoanVienAPI/issues) hoặc gửi Pull Request.
+Mọi ý kiến đóng góp hoặc báo cáo lỗi vui lòng tạo [Issue](https://github.com/thuypy-dev/DoanVienAPI.git/issues) hoặc gửi Pull Request.
