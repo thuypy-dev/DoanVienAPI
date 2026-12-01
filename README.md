@@ -130,7 +130,7 @@ Các biến cấu hình chính trong file `.env.example`:
 | Tên biến | Mặc định | Ý nghĩa |
 | :--- | :--- | :--- |
 | `PORT` | `5000` | Cổng mạng Backend API |
-| `FRONTEND_PORT` | `3000` | Cổng mạng Frontend Next.js |
+| `FRONTEND_PORT` | `3002` | Cổng mạng Frontend Next.js |
 | `DOMAIN` | `localhost` | Tên miền hệ thống (chuyển thành domain thật khi deploy) |
 | `DB_PASSWORD` | `your_strong_password_here` | Mật khẩu tài khoản `sa` của SQL Server Docker |
 | `JWT__KEY` | Chuỗi ký tự | Khóa bí mật dùng để ký token JWT (tối thiểu 32 ký tự) |
@@ -149,11 +149,14 @@ Các biến cấu hình chính trong file `.env.example`:
 ```
 DoanVienAPI/
 ├── Controllers/          # API Controller (Auth, Sinh viên, Hoạt động, Sổ đoàn, Chứng nhận...)
-├── Data/                 # AppDbContext, DbSeeder (Auto Seed) và file cẩm nang nghiệp vụ Đoàn
+├── Data/                 # AppDbContext, file cẩm nang nghiệp vụ Đoàn
 ├── Hubs/                 # SignalR ChatHub xử lý kênh chat realtime
 ├── Migrations/           # Entity Framework Core Migrations
 ├── Models/               # Các Database Entity và Request/Response DTO
-├── Services/               # Service gửi email OTP và gọi API Gemini AI
+├── Services/             # Service gửi email OTP và gọi API Gemini AI
+├── Data/                 # AppDbContext và file cẩm nang nghiệp vụ Đoàn
+├── prisma/               # Schema & prisma seed (tự động seed dữ liệu trong Docker)
+├── package.json          # Dependencies cho Prisma CLI & seed database (tách biệt với frontend/package.json)
 ├── deploy-nuc.sh         # Script triển khai hệ thống với Docker
 ├── docker-compose.yml    # File cấu hình chạy các container (db, backend, frontend)
 ├── .env.example          # File mẫu các biến môi trường
@@ -170,5 +173,6 @@ DoanVienAPI/
 
 ## 📄 Giấy phép & Tác giả
 
+Phát hành theo giấy phép [MIT License](LICENSE).
 Dự án được phát triển và duy trì bởi **Phan Đức Thụy** (thuypy1209).  
-Mọi ý kiến đóng góp hoặc báo cáo lỗi vui lòng tạo [Issue](https://github.com/thuypy-dev/DoanVienAPI.git/issues) hoặc gửi Pull Request.
+Mọi ý kiến đóng góp hoặc báo cáo lỗi vui lòng tạo [Issue](https://github.com/thuypy-dev/DoanVienAPI/issues) hoặc gửi Pull Request.
