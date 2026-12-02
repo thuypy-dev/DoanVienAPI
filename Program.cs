@@ -1,14 +1,15 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;//  Thêm using cho JWT Bearer
+using Microsoft.IdentityModel.Tokens;// Thêm using cho JWT
 using System.Text;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;// Thêm using cho Entity Framework Core
 using DoanVienAPI.Models;
-using Microsoft.OpenApi.Models;
-using DoanVienAPI.Data;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using OfficeOpenXml;
+using Microsoft.OpenApi.Models;// Thêm using cho Swagger
+using DoanVienAPI.Data;// Thêm using cho AppDbContext
+using Microsoft.AspNetCore.Authentication.Cookies;// Thêm using cho Cookie Authentication
+using OfficeOpenXml; // Thêm using cho EPPlus
+using System.Threading.RateLimiting; // Thêm using cho Rate Limiting
 
-// 0.  đọc file .env vào Environment Variables
+//  đọc file .env vào Environment Variables
 var envFilePath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
 if (File.Exists(envFilePath))
 {
@@ -67,7 +68,7 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowCredentials()); 
 });
-
+// 1. CẤU HÌNH SWAGGER (OpenAPI)
 builder.Services.AddSwaggerGen(option =>
 {
     option.SwaggerDoc("v1", new OpenApiInfo { Title = "DoanVien API", Version = "v1" });
@@ -160,18 +161,32 @@ builder.Services.AddAuthentication(options =>
         }
     };
 });
-// 2. CẤU HÌNH SIGNALR (SOCKET)
+// 2.2 CẤU HÌNH RATE LIMITING
 builder.Services.AddSignalR();
 
-// 2.1 CẤU HÌNH AI BOT SERVICE & HTTPCLIENT & EMAIL SERVICE
+// 2.3 CẤU HÌNH AI BOT SERVICE
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<DoanVienAPI.Services.IAiBotService, DoanVienAPI.Services.AiBotService>();
 builder.Services.AddScoped<DoanVienAPI.Services.IEmailService, DoanVienAPI.Services.EmailService>();
+// 2.4 CẤU HÌNH RATE LIMITING
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("AuthPolicy", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,                // Tối đa 10 lần / phút mỗi IP
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
-// 3. CẤU HÌNH CONTROLLERS
+// 3. CẤU HÌNH CONTROLLER VÀ VIEW
 builder.Services.AddControllersWithViews();
 
-//eplus
+// 4. CẤU HÌNH EPPlus (đọc/ghi Excel)
 ExcelPackage.License.SetNonCommercialPersonal("DoanVienAPI");
 
 var app = builder.Build();
@@ -188,17 +203,17 @@ using (var scope = app.Services.CreateScope())
     {
         try
         {
-            logger.LogInformation("🔄 Đang kiểm tra và áp dụng Migration database (Lần {Retry}/15)...", retry);
+            logger.LogInformation(" Đang kiểm tra và áp dụng Migration database (Lần {Retry}/15)...", retry);
             context.Database.Migrate();
-            logger.LogInformation("✅ Database Migration thành công!");
+            logger.LogInformation(" Database Migration thành công!");
             break;
         }
         catch (Exception ex)
         {
-            logger.LogWarning("⏳ SQL Server chưa sẵn sàng: {Message}", ex.Message);
+            logger.LogWarning(" SQL Server chưa sẵn sàng: {Message}", ex.Message);
             if (retry == 15)
             {
-                logger.LogError(ex, "❌ Không thể kết nối cơ sở dữ liệu sau 15 lần thử.");
+                logger.LogError(ex, " Không thể kết nối cơ sở dữ liệu sau 15 lần thử.");
             }
             else
             {
@@ -219,7 +234,9 @@ if (app.Environment.IsDevelopment())
 app.UseDefaultFiles();
 app.UseStaticFiles(); 
 app.UseRouting();
-
+// Thêm middleware Rate Limiting
+app.UseRateLimiter();
+// Cấu hình CORS
 app.UseCors("AllowAll");
 
 // Authentication & Authorization
