@@ -350,7 +350,12 @@ namespace DoanVienAPI.Controllers
             GoogleJsonWebSignature.Payload payload;
             try
             {
-                payload = await GoogleJsonWebSignature.ValidateAsync(model.IdToken);
+                var googleClientId = Environment.GetEnvironmentVariable("GOOGLE_CLIENT_ID")
+                    ?? _configuration["Google:ClientId"];
+                var settings = string.IsNullOrWhiteSpace(googleClientId)
+                    ? null
+                    : new GoogleJsonWebSignature.ValidationSettings { Audience = new[] { googleClientId } };
+                payload = await GoogleJsonWebSignature.ValidateAsync(model.IdToken, settings);
             }
             catch (Exception ex)
             {
