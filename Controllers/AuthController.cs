@@ -231,7 +231,7 @@ namespace DoanVienAPI.Controllers
             }
 
             // Sinh mã OTP 6 số ngẫu nhiên
-            var otpCode = Random.Shared.Next(100000, 999999).ToString();
+            var otpCode = System.Security.Cryptography.RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             var otpEntity = new PasswordResetOtp
             {
                 Email = sinhVien.Email,
