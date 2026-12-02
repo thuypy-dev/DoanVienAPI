@@ -48,6 +48,11 @@ if (!string.IsNullOrEmpty(dbHost))
         ?? "your_strong_password_here";
     connectionString = $"Server={dbHost},{dbPort};Database={dbName};User Id={dbUser};Password={dbPass};TrustServerCertificate=True;";
 }
+// Tránh website lạ gọi API
+var domain = Environment.GetEnvironmentVariable("DOMAIN");
+var allowedOrigins = builder.Environment.IsDevelopment()
+    ? new[] { "http://localhost:3002", "http://localhost:3000" }
+    : new[] { $"https://{domain}", $"https://www.{domain}" };
 
 // Đăng ký AppDbContext (sẽ tự tìm trong folder Models)
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(connectionString));
@@ -56,8 +61,8 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll",
-        builder => builder
-            .SetIsOriginAllowed(_ => true) 
+        policy => policy
+            .WithOrigins(allowedOrigins)
             .AllowAnyMethod()
             .AllowAnyHeader()
             .AllowCredentials()); 
