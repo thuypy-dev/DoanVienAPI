@@ -1,69 +1,138 @@
-# Quản Lý Đoàn Viên (DoanVienAPI)
+# 🎓 DoanVienAPI - Youth Union Management & Digital Services Platform
 
-Hệ thống quản lý công tác Đoàn và phong trào thanh niên dành cho trường Đại học / Cao đẳng, hỗ trợ theo dõi hoạt động phong trào, điểm danh bằng mã QR, quản lý sổ đoàn, thu đoàn phí và cấp giấy chứng nhận điện tử.
+> **Hệ thống quản lý công tác Đoàn và phong trào thanh niên toàn diện dành cho trường Đại học / Cao đẳng, tích hợp điểm danh QR, chứng nhận số, thanh toán đoàn phí VietQR, chat SignalR và trợ lý AI RAG.**
 
-Dự án bao gồm:
-* **Backend:** ASP.NET Core 9 (Web API, SignalR, Entity Framework Core)
-* **Frontend Web:** Next.js 15 (React 19, TypeScript, Tailwind CSS)
-* **Cơ sở dữ liệu:** SQL Server 2022
-* **Mobile :** Flutter (kết nối qua REST API và SignalR)
-* **Đóng gói & Triển khai:** Docker & Docker Compose
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-2088FF?logo=github-actions&logoColor=white)
+![Frontend](https://img.shields.io/badge/Frontend-Next.js_15_%7C_React_19_%7C_Tailwind-000000?logo=next.js&logoColor=white)
+![Backend](https://img.shields.io/badge/Backend-ASP.NET_Core_9_%7C_EF_Core_%7C_SQL_Server-512BD4?logo=dotnet&logoColor=white)
+![Realtime](https://img.shields.io/badge/Realtime-SignalR_%7C_WebSockets-0078D4?logo=microsoft&logoColor=white)
+![AI Engine](https://img.shields.io/badge/AI-Google_Gemini_AI_RAG-FFD43B?logo=google&logoColor=black)
+![Docker](https://img.shields.io/badge/Deployment-Docker_Compose_%7C_NUC_Server-2496ED?logo=docker&logoColor=white)
 
 ---
 
-## 📌 Các chức năng chính
+## 📖 1. Giới Thiệu Dự Án (Project Overview)
 
-### 1. Phân hệ Sinh viên / Đoàn viên (`/portal`)
-* **Hồ sơ & Thẻ đoàn:** Xem thông tin cá nhân, chi đoàn, chức vụ và xem/xuất Thẻ đoàn viên điện tử.
-* **Hoạt động phong trào:** Tìm kiếm, lọc theo lĩnh vực (*Tình nguyện, Học thuật, Văn thể mỹ, Chính trị tư tưởng*) và đăng ký tham gia sự kiện.
-* **Điểm danh QR:** Quét mã QR tại sự kiện để ghi nhận tham gia và tự động tích lũy điểm rèn luyện.
-* **Giấy chứng nhận số (`/portal/chung-nhan`):** Nhận giấy chứng nhận điện tử sau khi hoàn thành hoạt động, có thể tải file hoặc in mẫu chuẩn A4.
-* **Đoàn phí (`/portal/doan-phi`):** Tra cứu công nợ đoàn phí các kỳ học, quét mã VietQR để thanh toán nhanh.
-* **Sổ đoàn (`/portal/so-doan`):** Theo dõi tình trạng tiếp nhận, vị trí lưu kho của sổ đoàn vật lý và gửi yêu cầu rút sổ khi chuyển sinh hoạt / tốt nghiệp.
+**DoanVienAPI** là nền tảng số hóa toàn diện quy trình nghiệp vụ công tác Đoàn – Hội trong môi trường Đại học / Cao đẳng, thay thế hoàn toàn việc quản lý thủ công bằng giấy tờ và file rời rạc.
+
+Hệ thống kết nối đồng bộ giữa **Cán bộ Đoàn**, **Đoàn viên / Sinh viên** và **Cổng tra cứu công khai** trên nền tảng Web & Mobile, hỗ trợ tự động hóa từ khâu tổ chức sự kiện, điểm danh QR, thu đoàn phí qua VietQR, quản lý kho sổ đoàn vật lý đến cấp phát và xác thực giấy chứng nhận điện tử.
+
+---
+
+## 🎯 2. Phân Hệ & Chức Năng Cốt Lõi (Core Modules & Features)
+
+Hệ thống được chia thành 3 phân hệ chuyên biệt theo từng nhóm người dùng:
+
+### 1. Phân Hệ Sinh Viên / Đoàn Viên (`/portal`) 🎓
+* **Hồ sơ & Thẻ đoàn điện tử:** Xem thông tin cá nhân, chi đoàn, chức vụ và xuất Thẻ đoàn viên số.
+* **Hoạt động phong trào & Điểm danh QR:** Tìm kiếm, lọc sự kiện theo lĩnh vực (*Tình nguyện, Học thuật, Văn thể mỹ, Chính trị tư tưởng*), đăng ký tham gia và quét mã QR tại chỗ để tự động tích lũy điểm rèn luyện.
+* **Giấy chứng nhận số (`/portal/chung-nhan`):** Nhận chứng nhận điện tử sau khi hoàn thành hoạt động, hỗ trợ tải file hoặc in trực tiếp theo mẫu chuẩn A4.
+* **Đoàn phí trực tuyến (`/portal/doan-phi`):** Tra cứu công nợ đoàn phí theo từng kỳ học và quét mã **VietQR** để thanh toán nhanh.
+* **Sổ đoàn (`/portal/so-doan`):** Theo dõi tình trạng tiếp nhận, vị trí lưu kho vật lý và gửi yêu cầu rút sổ khi chuyển sinh hoạt / tốt nghiệp.
 * **Tự đánh giá xếp loại (`/portal/xep-loai`):** Chấm điểm rèn luyện và nộp phiếu tự đánh giá đoàn viên cuối năm.
-* **Hỗ trợ trực tuyến & Trợ lý ảo:** Nhắn tin realtime với cán bộ phụ trách hoặc hỏi đáp quy chế Đoàn với chatbot Gemini AI.
+* **Hỗ trợ trực tuyến & Trợ lý AI:** Nhắn tin realtime với cán bộ phụ trách hoặc hỏi đáp quy chế Đoàn cùng chatbot Gemini AI.
 
-### 2. Phân hệ Quản trị / Cán bộ Đoàn (`/admin`)
-* **Dashboard tổng quan:** Thống kê nhanh số lượng đoàn viên, tình hình thu đoàn phí, các hoạt động sắp diễn ra và tiến độ xử lý sổ đoàn.
-* **Quản lý hoạt động:** Tạo/sửa/xóa sự kiện, giới hạn số lượng tham gia, tạo mã QR điểm danh độc quyền và xuất danh sách sinh viên tham gia ra Excel.
-* **Quản lý hồ sơ đoàn viên:** Quản lý sinh viên toàn trường, phân quyền tài khoản theo chức vụ (*Admin, Bí thư, Phó bí thư, Thủ quỹ, Cán bộ phong trào...*).
-* **Cấp chứng nhận:** Cấp giấy chứng nhận theo hoạt động hoặc cấp đơn lẻ, quản lý thu hồi và xuất danh sách ra Excel.
-* **Quản lý kho sổ đoàn:** Ghi nhận mã vị trí lưu kho vật lý (ngăn tủ/kệ), tiếp nhận và phê duyệt yêu cầu rút sổ đoàn.
-* **Quản lý thu đoàn phí:** Tạo đợt thu theo năm học, xác nhận thanh toán và xuất báo cáo đối soát thu chi.
-* **Bình bầu xếp loại:** Phê duyệt kết quả đánh giá đoàn viên từ các chi đoàn và xét danh sách Đoàn viên Ưu tú.
-* **Cài đặt hệ thống:** Cập nhật thông tin đơn vị, bật/tắt chế độ bảo trì hệ thống và dọn dẹp lịch sử chat.
+### 2. Phân Hệ Quản Trị / Cán Bộ Đoàn (`/admin`) 🛡️
+* **Dashboard tổng quan:** Thống kê nhanh số lượng đoàn viên, tình hình thu đoàn phí, hoạt động sắp diễn ra và tiến độ xử lý sổ đoàn.
+* **Quản lý hoạt động & Sự kiện:** Tạo/sửa/xóa sự kiện, giới hạn chỉ tiêu tham gia, sinh mã QR điểm danh độc quyền và xuất danh sách sinh viên ra Excel.
+* **Quản lý hồ sơ & Phân quyền RBAC:** Quản lý dữ liệu đoàn viên toàn trường và phân quyền theo chức vụ (*Admin, Bí thư, Phó bí thư, Thủ quỹ, Cán bộ phong trào...*).
+* **Cấp & Thu hồi chứng nhận:** Cấp chứng nhận hàng loạt theo hoạt động hoặc cấp đơn lẻ, thu hồi khi có sai sót và xuất danh sách Excel.
+* **Quản lý kho sổ đoàn:** Đánh dấu mã vị trí lưu kho vật lý (ngăn tủ/kệ), tiếp nhận và phê duyệt yêu cầu rút sổ đoàn.
+* **Quản lý thu đoàn phí:** Tạo đợt thu theo năm học, xác nhận biên lai thanh toán và xuất báo cáo đối soát thu chi.
+* **Bình bầu xếp loại:** Phê duyệt kết quả đánh giá từ các chi đoàn và xét danh sách Đoàn viên Ưu tú.
+* **Cài đặt hệ thống:** Cập nhật thông tin đơn vị, bật/tắt chế độ bảo trì và dọn dẹp lịch sử chat.
 
-### 3. Trang công khai & Tra cứu (`/`, `/verify`)
-* Xem lịch trình và thông tin các hoạt động phong trào đang mở.
-* Cổng tra cứu giấy chứng nhận: Quét mã QR hoặc nhập mã chứng nhận để kiểm tra tính hợp lệ công khai.
+### 3. Trang Công Khai & Cổng Tra Cứu (`/`, `/verify`) 🔍
+* **Cổng thông tin hoạt động:** Hiển thị lịch trình và thông tin các hoạt động phong trào đang mở đăng ký.
+* **Xác thực chứng nhận:** Quét mã QR hoặc nhập mã chứng nhận để kiểm tra tính hợp lệ công khai theo thời gian thực.
 
 ---
 
-## 🛠 Kiến trúc hệ thống
+## 🏗️ 3. Kiến Trúc Hệ Thống (System Architecture)
 
-Hệ thống được thiết kế theo mô hình Client - Server tách biệt, dùng chung API:
+Hệ thống thiết kế theo mô hình **Client – Server tách biệt**, dùng chung REST API & SignalR Hub thông qua Next.js Reverse Proxy:
 
-```mermaid
-flowchart LR
-    Web["Web App\n(Next.js 15)"] -- REST API --> Backend["Backend API\n(ASP.NET Core 9)"]
-    Web <-- SignalR (WebSockets) --> Backend
-    Mobile["Mobile App\n(Flutter)"] -- REST API / SignalR --> Backend
-    Backend -- EF Core --> DB[("SQL Server 2022")]
-    Backend -- Tra cứu quy chế --> Gemini["Google Gemini AI\n(RAG Engine)"]
+```text
+┌──────────────────────────────────┐       ┌──────────────────────────────────┐
+│     Web App (Next.js 15)         │       │     Mobile App (Flutter)         │
+│  /portal  │  /admin  │  /verify  │       │   REST API  │  SignalR Client    │
+└────────────────┬─────────────────┘       └────────────────┬─────────────────┘
+                 │  Reverse Proxy (/api, /chathub, /uploads)│
+                 ▼                                          ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                   Backend API (ASP.NET Core 9 + SignalR)                    │
+│     JWT + RBAC (BCrypt)  │  Google OAuth  │  EF Core  │  RAG Service        │
+└──────────────────────┬─────────────────────────────────┬────────────────────┘
+                       │                                 │
+                       ▼                                 ▼
+┌─────────────────────────────────────┐   ┌───────────────────────────────────┐
+│          SQL Server 2022            │   │      Google gemini-3.5-flash-lite │
+│   EF Core Migrations + Prisma Seed  │   │  RAG Engine (Data_DoanVien.txt)   │
+└─────────────────────────────────────┘   └───────────────────────────────────┘
 ```
 
-* **Xác thực & Bảo mật:** Dùng JWT Bearer Token kết hợp phân quyền theo vai trò (RBAC). Mật khẩu được mã hóa một chiều bằng thuật toán BCrypt. Hỗ trợ đăng nhập nhanh bằng Google OAuth.
-* **Giao tiếp Realtime:** Dùng Microsoft SignalR (Hub `/chathub`) để gửi nhận tin nhắn tức thì giữa sinh viên và cán bộ, phân nhóm hội thoại theo từng Chi đoàn/Lớp.
-* **Tích hợp Trợ lý AI:** Chatbot sử dụng Google Gemini 1.5 Flash kết hợp cơ chế RAG, tự động tìm kiếm thông tin liên quan trong cẩm nang nghiệp vụ Đoàn (`Data/Data_DoanVien.txt`) để trả lời chính xác quy chế.
-* **Next.js Reverse Proxy:** Mọi request gọi `/api`, `/chathub` và `/uploads` từ trình duyệt đều đi qua reverse proxy của Next.js về backend port 5000, giúp xử lý triệt để bài toán CORS và không để lộ cổng backend ra ngoài.
+* **Xác thực & Bảo mật:** Sử dụng **JWT Bearer Token** kết hợp phân quyền **RBAC**, mã hóa mật khẩu một chiều bằng **BCrypt** và hỗ trợ đăng nhập **Google OAuth**.
+* **Giao tiếp Realtime:** Sử dụng **Microsoft SignalR** (`/chathub`) để nhắn tin tức thì giữa sinh viên và cán bộ, phân nhóm hội thoại theo từng Chi đoàn/Lớp.
+* **Trợ lý AI RAG:** Tích hợp **Google Gemini 3.5-flash-lite** tra cứu ngữ nghĩa trực tiếp từ cẩm nang nghiệp vụ Đoàn (`Data/Data_DoanVien.txt`) để trả lời chính xác quy chế.
+* **Next.js Reverse Proxy:** Toàn bộ request `/api`, `/chathub` và `/uploads` từ trình duyệt đi qua proxy của Next.js về backend port `5000`, xử lý triệt để CORS và ẩn cổng backend nội bộ.
 
 ---
 
-## 🚀 Hướng dẫn cài đặt & khởi chạy
+## 🛠️ 4. Công Nghệ Sử Dụng (Tech Stack)
 
-### Cách 1: Chạy bằng Docker (Khuyên dùng)
+### Frontend (Web & Mobile)
+* **Next.js 15 & React 19**: Framework xây dựng giao diện SSR/CSR hiệu năng cao với TypeScript.
+* **Tailwind CSS**: Utility-first CSS framework cho giao diện hiện đại, đồng nhất trên mọi thiết bị.
+* **Axios & Context API**: HTTP Client và quản lý trạng thái xác thực, kết nối SignalR toàn cục.
+* **Flutter**: Ứng dụng di động đa nền tảng kết nối trực tiếp REST API và SignalR.
 
-Dự án đã được cấu hình sẵn Docker Compose, cơ sở dữ liệu và dữ liệu mẫu sẽ tự động khởi tạo khi chạy:
+### Backend & Database
+* **ASP.NET Core 9**: Web API hiệu năng cao, kiến trúc rõ ràng theo Controller – Service – Model.
+* **Entity Framework Core & SQL Server 2022**: Quản lý dữ liệu quan hệ, đảm bảo tính toàn vẹn ACID và Migration tự động.
+* **Prisma ORM (Seed CLI)**: Tự động hóa khởi tạo dữ liệu mẫu (`prisma seed`) trong môi trường Docker.
+* **Microsoft SignalR**: Kênh truyền tải WebSockets thời gian thực cho hệ thống chat hỗ trợ.
+
+### AI & Tiện Ích
+* **Google Gemini 3.5-flash-lite**: Mô hình ngôn ngữ lớn kết hợp RAG phục vụ hỏi đáp nghiệp vụ Đoàn.
+* **VietQR**: Tạo mã QR thanh toán đoàn phí động chính xác theo số tiền và nội dung giao dịch.
+
+### DevOps & Triển Khai
+* **Docker & Docker Compose**: Đóng gói đồng bộ toàn bộ dịch vụ (`backend`, `frontend`, `db`, `seeder`).
+* **CI/CD Pipeline**: GitHub Actions (`Deploy to NUC Server`) tự động build và triển khai khi cập nhật nhánh `master`.
+
+---
+
+## 📂 5. Cấu Trúc Dự Án (Project Structure)
+
+```bash
+DoanVienAPI/
+├── .github/workflows/       # Kịch bản CI/CD tự động deploy lên NUC Server
+├── Controllers/             # API Controllers (Auth, Sinh viên, Hoạt động, Sổ đoàn, Chứng nhận...)
+├── Data/                    # AppDbContext và cẩm nang nghiệp vụ Đoàn (Data_DoanVien.txt)
+├── Hubs/                    # SignalR ChatHub xử lý kênh chat realtime
+├── Migrations/              # Entity Framework Core Migrations
+├── Models/                  # Database Entities và Request/Response DTOs
+├── Services/                # Service gửi email OTP, xử lý nghiệp vụ và gọi Gemini AI
+├── prisma/                  # Prisma Schema & prisma seed (tự động seed dữ liệu trong Docker)
+├── frontend/                # Ứng dụng Web Next.js 15
+│   └── src/
+│       ├── app/             # Các trang (Admin, Portal, Login, Verify, Hoạt động...)
+│       ├── components/      # UI components dùng chung và theo phân hệ
+│       ├── context/         # AuthContext và SignalRContext
+│       └── api/             # Các hàm gọi API backend bằng Axios
+├── package.json             # Dependencies cho Prisma CLI & seed database (tách biệt với frontend/package.json)
+├── Dockerfile               # Cấu hình build image hợp nhất cho hệ thống
+├── docker-compose.yml       # Cấu hình chạy các container (db, backend, frontend)
+├── deploy-nuc.sh            # Script triển khai nhanh hệ thống với Docker
+└── .env.example             # File mẫu các biến môi trường
+```
+
+---
+
+## 🚀 6. Hướng Dẫn Khởi Chạy (Getting Started)
+
+### Cách 1: Khởi chạy nhanh bằng Docker (Khuyên dùng)
 
 ```bash
 # 1. Clone repository
@@ -76,42 +145,28 @@ cp .env.example .env
 # 3. Khởi chạy toàn bộ hệ thống
 ./deploy-nuc.sh
 ```
-
 *(Hoặc chạy trực tiếp bằng lệnh: `docker compose up -d --build`)*
 
-Sau khi khởi động xong:
-* **Frontend Web:** `http://localhost:3002`
-* **Backend API & Swagger:** `http://localhost:5000/swagger`
-
----
+Sau khi khởi chạy thành công:
+- **Frontend Web**: `http://localhost:3002` (Production: `https://qldoanvien.id.vn`)
+- **Backend API & Swagger**: `http://localhost:5000/swagger`
 
 ### Cách 2: Chạy thủ công trên máy (Development)
 
-#### Yêu cầu:
-* [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
-* [Node.js (v18+)](https://nodejs.org/)
-* SQL Server (LocalDB hoặc SQL Server bản cài đặt)
+**Yêu cầu tiên quyết:** [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0), [Node.js >= 18.x](https://nodejs.org/), SQL Server.
 
-#### 1. Chạy Backend:
 ```bash
+# 1. Chạy Backend (mặc định tại http://localhost:5000)
 dotnet restore
 dotnet run
-```
-*Backend sẽ chạy tại `http://localhost:5000`. Khi khởi động lần đầu, hệ thống sẽ tự động chạy migration CSDL và seed sẵn tài khoản mẫu.*
 
-#### 2. Chạy Frontend:
-```bash
+# 2. Chạy Frontend (mặc định tại http://localhost:3002)
 cd frontend
 npm install
 npm run dev
 ```
-*Frontend sẽ chạy tại `http://localhost:3002`.*
 
----
-
-## 👥 Tài khoản dùng thử (Demo)
-
-Hệ thống có sẵn các tài khoản mẫu trong CSDL để tiện kiểm thử phân quyền:
+### Tài khoản dùng thử (Demo)
 
 | Vai trò | Tên đăng nhập | Mật khẩu | Chức năng có thể test |
 | :--- | :--- | :---: | :--- |
@@ -121,58 +176,27 @@ Hệ thống có sẵn các tài khoản mẫu trong CSDL để tiện kiểm th
 | **Cán bộ phong trào** | `2180600004` | `123456` | Tạo sự kiện, tạo mã QR điểm danh tại chỗ |
 | **Sinh viên / Đoàn viên** | `2180600007` | `123456` | Đăng ký hoạt động, xem thẻ đoàn, điểm danh QR, xem chứng nhận |
 
----
-
-## ⚙️ Cấu hình biến môi trường (`.env`)
-
-Các biến cấu hình chính trong file `.env.example`:
+### Cấu hình biến môi trường (`.env`)
 
 | Tên biến | Mặc định | Ý nghĩa |
 | :--- | :--- | :--- |
 | `PORT` | `5000` | Cổng mạng Backend API |
 | `FRONTEND_PORT` | `3002` | Cổng mạng Frontend Next.js |
-| `DOMAIN` | `localhost` | Tên miền hệ thống (chuyển thành domain thật khi deploy) |
+| `DOMAIN` | `localhost` | Tên miền hệ thống (đổi thành domain thật khi deploy) |
 | `DB_PASSWORD` | `your_strong_password_here` | Mật khẩu tài khoản `sa` của SQL Server Docker |
-| `JWT__KEY` | Chuỗi ký tự | Khóa bí mật dùng để ký token JWT (tối thiểu 32 ký tự) |
+| `JWT__KEY` | Chuỗi ký tự | Khóa bí mật ký token JWT (tối thiểu 32 ký tự) |
 | `PASSWORD_ADMIN` | `123456` | Mật khẩu tài khoản admin khởi tạo |
-| `DEFAULT_MEMBER_PASSWORD` | `123456` | Mật khẩu khởi tạo cho các tài khoản đoàn viên mẫu |
-| `SMTP_USER` / `SMTP_PASS` | — | Tài khoản Gmail và Mật khẩu ứng dụng để gửi mã OTP quên mật khẩu |
-| `GOOGLE_CLIENT_ID` | — | Client ID từ Google Cloud Console cho đăng nhập Google OAuth |
+| `DEFAULT_MEMBER_PASSWORD` | `123456` | Mật khẩu khởi tạo cho tài khoản đoàn viên mẫu |
+| `SMTP_USER` / `SMTP_PASS` | — | Gmail & Mật khẩu ứng dụng để gửi OTP quên mật khẩu |
+| `GOOGLE_CLIENT_ID` | — | Client ID từ Google Cloud Console cho Google OAuth |
 | `GEMINI_API_KEY` | — | API key từ Google AI Studio cho trợ lý ảo |
 
-*(Nếu chưa điền SMTP hoặc Gemini API Key, hệ thống vẫn chạy bình thường: mã OTP sẽ tự in ra console/terminal để test, và bot sẽ dùng bộ quy tắc nội bộ có sẵn).*
+*(Nếu chưa điền SMTP hoặc Gemini API Key, hệ thống vẫn chạy bình thường: mã OTP sẽ in ra console/terminal để test, và bot dùng bộ quy tắc nội bộ).*
 
 ---
 
-## 📂 Cấu trúc thư mục
-
-```
-DoanVienAPI/
-├── Controllers/          # API Controller (Auth, Sinh viên, Hoạt động, Sổ đoàn, Chứng nhận...)
-├── Data/                 # AppDbContext, file cẩm nang nghiệp vụ Đoàn
-├── Hubs/                 # SignalR ChatHub xử lý kênh chat realtime
-├── Migrations/           # Entity Framework Core Migrations
-├── Models/               # Các Database Entity và Request/Response DTO
-├── Services/             # Service gửi email OTP và gọi API Gemini AI
-├── Data/                 # AppDbContext và file cẩm nang nghiệp vụ Đoàn
-├── prisma/               # Schema & prisma seed (tự động seed dữ liệu trong Docker)
-├── package.json          # Dependencies cho Prisma CLI & seed database (tách biệt với frontend/package.json)
-├── deploy-nuc.sh         # Script triển khai hệ thống với Docker
-├── docker-compose.yml    # File cấu hình chạy các container (db, backend, frontend)
-├── .env.example          # File mẫu các biến môi trường
-│
-└── frontend/             # Ứng dụng Web Next.js 15
-    └── src/
-        ├── app/          # Các trang (Admin, Portal, Login, Verify, Hoạt động...)
-        ├── components/   # UI components dùng chung và components theo tính năng
-        ├── context/      # AuthContext và SignalRContext
-        └── api/          # Các hàm gọi API backend bằng Axios
-```
-
----
-
-## 📄 Giấy phép & Tác giả
+## 📄 License
 
 Phát hành theo giấy phép [MIT License](LICENSE).
-Dự án được phát triển và duy trì bởi **Phan Đức Thụy** (thuypy1209).  
-Mọi ý kiến đóng góp hoặc báo cáo lỗi vui lòng tạo [Issue](https://github.com/thuypy-dev/DoanVienAPI/issues) hoặc gửi Pull Request.
+
+Phát triển và duy trì bởi **Phan Đức Thụy** (`thuypy1209`). Mọi ý kiến đóng góp hoặc báo cáo lỗi vui lòng tạo [Issue](https://github.com/thuypy-dev/DoanVienAPI/issues) hoặc gửi Pull Request.
