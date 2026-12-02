@@ -163,9 +163,9 @@ namespace DoanVienAPI.Controllers
         {
             ExcelPackage.License.SetNonCommercialPersonal("DoanVienAPI");
 
-            if (file == null || file.Length == 0)
+            if (!DoanVienAPI.Services.FileUploadHelper.ValidateExcel(file, out var uploadError))
             {
-                return BadRequest(new { message = "Chưa chọn file Excel!" });
+                return BadRequest(new { message = uploadError });
             }
 
             int success = 0;
@@ -372,7 +372,8 @@ namespace DoanVienAPI.Controllers
         {
             try
             {
-                if (file == null || file.Length == 0) return BadRequest("Vui lòng chọn file.");
+                if (!DoanVienAPI.Services.FileUploadHelper.ValidateImage(file, out var uploadError))
+                    return BadRequest(new { message = uploadError });
 
                 var mssvClaim = User.Claims.FirstOrDefault(c => c.Type == "MSSV");
                 if (mssvClaim == null) return Unauthorized();
@@ -381,17 +382,8 @@ namespace DoanVienAPI.Controllers
                 var sinhVien = await _context.SinhViens.FirstOrDefaultAsync(s => s.MSSV == mssv);
                 if (sinhVien == null) return NotFound("Không tìm thấy sinh viên.");
 
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "avatars");
-                if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
-                var uniqueFileName = Guid.NewGuid().ToString() + "_" + file.FileName;
-                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
-                {
-                    await file.CopyToAsync(fileStream);
-                }
-
-                string relativePath = $"/uploads/avatars/{uniqueFileName}";
+                var webRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                string relativePath = await DoanVienAPI.Services.FileUploadHelper.SaveToUploadsAsync(file, webRoot, "avatars");
                 sinhVien.AvatarUrl = relativePath;
                 _context.SinhViens.Update(sinhVien);
                 await _context.SaveChangesAsync();

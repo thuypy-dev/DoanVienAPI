@@ -42,18 +42,11 @@ namespace DoanVienAPI.Controllers
         {
             try
             {
-                if (file == null || file.Length == 0) return BadRequest("Vui lòng chọn file.");
-                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "activities");
-                if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
-                var uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(file.FileName);
-                var filePath = Path.Combine(uploadsFolder, uniqueFileName);
+                if (!DoanVienAPI.Services.FileUploadHelper.ValidateImage(file, out var uploadError))
+                    return BadRequest(new { message = uploadError });
 
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
-                {
-                    await file.CopyToAsync(fileStream);
-                }
-
-                string relativePath = $"/uploads/activities/{uniqueFileName}";
+                var webRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                string relativePath = await DoanVienAPI.Services.FileUploadHelper.SaveToUploadsAsync(file, webRoot, "activities");
                 return Ok(new { message = "Upload ảnh thành công", imageUrl = relativePath });
             }
             catch (Exception ex)

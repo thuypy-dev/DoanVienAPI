@@ -138,22 +138,14 @@ namespace DoanVienAPI.Controllers
                     // 2. Xử lý lưu ảnh nếu có chọn ảnh mới
                     if (imageFile != null && imageFile.Length > 0)
                     {
-                        // Tạo thư mục nếu chưa có
-                        var uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "activities");
-                        if (!Directory.Exists(uploadsFolder)) Directory.CreateDirectory(uploadsFolder);
-
-                        // Tạo tên file để không bị trùng (vd: d8f3..._anh1.jpg)
-                        var uniqueFileName = Guid.NewGuid().ToString() + "_" + Path.GetFileName(imageFile.FileName);
-                        var filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                        // Lưu file vào thư mục wwwroot
-                        using (var fileStream = new FileStream(filePath, FileMode.Create))
+                        if (!DoanVienAPI.Services.FileUploadHelper.ValidateImage(imageFile, out var uploadError))
                         {
-                            await imageFile.CopyToAsync(fileStream);
+                            ModelState.AddModelError("imageFile", uploadError!);
+                            return View(hoatDong);
                         }
 
                         // Cập nhật đường dẫn mới vào object hoatDong
-                        hoatDong.ImageUrl = $"/uploads/activities/{uniqueFileName}";
+                        hoatDong.ImageUrl = await DoanVienAPI.Services.FileUploadHelper.SaveToUploadsAsync(imageFile, _env.WebRootPath, "activities");
                     }
                     else
                     {
@@ -400,9 +392,9 @@ namespace DoanVienAPI.Controllers
         {
             ExcelPackage.License.SetNonCommercialPersonal("DoanVienAPI");
 
-            if (file == null || file.Length == 0)
+            if (!DoanVienAPI.Services.FileUploadHelper.ValidateExcel(file, out var uploadError))
             {
-                TempData["Error"] = " Chưa chọn file!";
+                TempData["Error"] = uploadError;
                 return RedirectToAction("SinhVien");
             }
 
