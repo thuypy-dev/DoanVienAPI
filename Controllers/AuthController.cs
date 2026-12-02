@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using DoanVienAPI.Data;
 using DoanVienAPI.Services;
 using Google.Apis.Auth;
+using Microsoft.AspNetCore.RateLimiting;// Thêm using cho Rate Limiting
 
 namespace DoanVienAPI.Controllers
 {
@@ -38,6 +39,7 @@ namespace DoanVienAPI.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> Login([FromBody] LoginModel model)
         {
             // 1. Kiểm tra dữ liệu đầu vào
@@ -158,6 +160,7 @@ namespace DoanVienAPI.Controllers
         // 1. ĐỔI MẬT KHẨU (YÊU CẦU ĐĂNG NHẬP)
         // ==========================================
         [HttpPost("change-password")]
+        [EnableRateLimiting("AuthPolicy")]
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme + "," + CookieAuthenticationDefaults.AuthenticationScheme)]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordModel model)
         {
@@ -196,6 +199,7 @@ namespace DoanVienAPI.Controllers
         // ==========================================
         [HttpPost("forgot-password")]
         [AllowAnonymous]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordModel model)
         {
             if (string.IsNullOrWhiteSpace(model?.Identifier))
@@ -258,6 +262,7 @@ namespace DoanVienAPI.Controllers
         // 3. XÁC THỰC MÃ OTP
         // ==========================================
         [HttpPost("verify-otp")]
+        [EnableRateLimiting("AuthPolicy")]
         [AllowAnonymous]
         public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpModel model)
         {
@@ -297,6 +302,7 @@ namespace DoanVienAPI.Controllers
         // 4. ĐẶT LẠI MẬT KHẨU MỚI BẰNG OTP
         // ==========================================
         [HttpPost("reset-password")]
+        [EnableRateLimiting("AuthPolicy")]
         [AllowAnonymous]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordModel model)
         {
@@ -339,6 +345,7 @@ namespace DoanVienAPI.Controllers
         // 5. ĐĂNG NHẬP BẰNG GOOGLE OAUTH
         // ==========================================
         [HttpPost("google-login")]
+        [EnableRateLimiting("AuthPolicy")]
         [AllowAnonymous]
         public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginModel model)
         {
