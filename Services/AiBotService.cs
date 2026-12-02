@@ -121,7 +121,7 @@ QUY TẮC BẮT BUỘC:
 2. Nếu dữ liệu có đề cập (đoàn phí, sổ đoàn, điểm rèn luyện, xếp loại, thời gian/địa chỉ), hãy trả lời chính xác số liệu trong dữ liệu.
 3. Nếu câu hỏi hoàn toàn không liên quan đến công tác Đoàn hoặc không có trong dữ liệu, hãy lịch sự thông báo và hướng dẫn sinh viên liên hệ Văn phòng Đoàn để được hỗ trợ cụ thể.";
 
-            var model = _configuration["Gemini:Model"] ?? "gemini-1.5-flash";
+            var model = _configuration["Gemini:Model"] ?? "gemini-3.5-flash-lite";
             var url = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}";
 
             var requestBody = new
