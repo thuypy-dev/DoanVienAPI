@@ -52,17 +52,23 @@ export const PublicFooter: React.FC = () => {
               Nghiệp Vụ Chính
             </h4>
             <ul className="space-y-2 text-xs text-[#5A606B]">
-              <li className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-[#0047AB]" />
-                <span>Hoạt động &amp; Điểm danh QR</span>
+              <li>
+                <Link href="/hoat-dong" className="flex items-center gap-2 hover:text-[#0047AB] transition">
+                  <Check className="h-3.5 w-3.5 text-[#0047AB]" />
+                  <span>Hoạt động &amp; Điểm danh QR</span>
+                </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-[#0047AB]" />
-                <span>Đoàn phí &amp; Sổ đoàn điện tử</span>
+              <li>
+                <Link href="/portal/doan-phi" className="flex items-center gap-2 hover:text-[#0047AB] transition">
+                  <Check className="h-3.5 w-3.5 text-[#0047AB]" />
+                  <span>Đoàn phí &amp; Sổ đoàn điện tử</span>
+                </Link>
               </li>
-              <li className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-[#0047AB]" />
-                <span>Bình bầu xếp loại Đoàn viên</span>
+              <li>
+                <Link href="/portal/xep-loai" className="flex items-center gap-2 hover:text-[#0047AB] transition">
+                  <Check className="h-3.5 w-3.5 text-[#0047AB]" />
+                  <span>Bình bầu xếp loại Đoàn viên</span>
+                </Link>
               </li>
               <li>
                 <Link href="/verify" className="flex items-center gap-2 hover:text-[#0047AB] transition">
