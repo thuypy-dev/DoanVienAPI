@@ -19,6 +19,7 @@ namespace DoanVienAPI.Data
         public DbSet<XepLoaiDoanVien> XepLoaiDoanViens { get; set; }
         public DbSet<SoDoan> SoDoans { get; set; }
         public DbSet<PasswordResetOtp> PasswordResetOtps { get; set; }
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -59,6 +60,17 @@ namespace DoanVienAPI.Data
                 .HasOne(s => s.SinhVien)
                 .WithOne(sv => sv.SoDoan)
                 .HasForeignKey<SoDoan>(s => s.SinhVienId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // RefreshToken
+            modelBuilder.Entity<RefreshToken>()
+                .HasIndex(r => r.TokenHash)
+                .IsUnique();
+
+            modelBuilder.Entity<RefreshToken>()
+                .HasOne(r => r.SinhVien)
+                .WithMany()
+                .HasForeignKey(r => r.SinhVienId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

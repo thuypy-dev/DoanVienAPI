@@ -251,6 +251,41 @@ namespace DoanVienAPI.Migrations
                     b.ToTable("PasswordResetOtps");
                 });
 
+            modelBuilder.Entity("DoanVienAPI.Models.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SinhVienId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SinhVienId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("DoanVienAPI.Models.SinhVien", b =>
                 {
                     b.Property<int>("Id")
@@ -424,6 +459,17 @@ namespace DoanVienAPI.Migrations
                 {
                     b.HasOne("DoanVienAPI.Models.SinhVien", "SinhVien")
                         .WithMany("DanhSachDoanPhi")
+                        .HasForeignKey("SinhVienId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SinhVien");
+                });
+
+            modelBuilder.Entity("DoanVienAPI.Models.RefreshToken", b =>
+                {
+                    b.HasOne("DoanVienAPI.Models.SinhVien", "SinhVien")
+                        .WithMany()
                         .HasForeignKey("SinhVienId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

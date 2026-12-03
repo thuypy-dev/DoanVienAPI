@@ -25,11 +25,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Load from localStorage on client mount
+  // Load non-sensitive display user from localStorage on client mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      localStorage.removeItem('token'); // Clean up legacy token storage
       const savedUser = localStorage.getItem('user');
-      const savedToken = localStorage.getItem('token');
       if (savedUser) {
         try {
           setUser(JSON.parse(savedUser));
@@ -37,21 +37,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           localStorage.removeItem('user');
         }
       }
-      if (savedToken) {
-        setToken(savedToken);
-      }
     }
   }, []);
 
   const isCadre = user?.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(user.chucVuDoan);
   const role: 'Admin' | 'SinhVien' | null = user?.role || (user?.mssv === 'ADMIN' || isCadre ? 'Admin' : (user ? 'SinhVien' : null));
-  const isAuthenticated = !!token;
+  const isAuthenticated = !!user;
   const isAdmin = role === 'Admin';
 
   const refreshProfile = async () => {
-    if (!token) return;
+    if (!user) return;
     try {
-      if (user?.role === 'SinhVien' || (user && user.mssv !== 'ADMIN')) {
+      if (user.role === 'SinhVien' || user.mssv !== 'ADMIN') {
         const profile = await sinhVienApi.getMe();
         const hasAdminRole = profile.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(profile.chucVuDoan);
         const updated: User = { 
@@ -68,17 +65,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (token && user?.mssv !== 'ADMIN') {
+    if (user && user.mssv !== 'ADMIN') {
       refreshProfile().finally(() => setLoading(false));
     } else {
       setLoading(false);
     }
-  }, [token]);
+  }, [user?.mssv]);
 
   const login = async (username: string, password: string): Promise<LoginResponse> => {
     const data = await authApi.login(username, password);
-    setToken(data.token);
-    localStorage.setItem('token', data.token);
+    setToken(null);
 
     const hasCadreRole = data.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(data.chucVuDoan);
     const detectedRole: 'Admin' | 'SinhVien' = data.role === 'Admin' || username === 'admin' || hasCadreRole ? 'Admin' : 'SinhVien';
@@ -97,8 +93,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithGoogle = async (idToken: string): Promise<LoginResponse> => {
     const data = await authApi.googleLogin(idToken);
-    setToken(data.token);
-    localStorage.setItem('token', data.token);
+    setToken(null);
 
     const hasCadreRole = data.chucVuDoan && ['BiThu', 'PhoBiThu', 'CanBoPhongTrao', 'PhongTrao', 'ThuQuy', 'TaiChinh', 'CanBoVanPhong', 'VanPhongDoan', 'UyVienBCH'].includes(data.chucVuDoan);
     const detectedRole: 'Admin' | 'SinhVien' = data.role === 'Admin' || hasCadreRole ? 'Admin' : 'SinhVien';
@@ -116,6 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    authApi.logout().catch(() => {});
     setUser(null);
     setToken(null);
     if (typeof window !== 'undefined') {

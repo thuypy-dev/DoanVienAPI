@@ -27,7 +27,7 @@ export interface SignalRContextType {
 const SignalRContext = createContext<SignalRContextType | undefined>(undefined);
 
 export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { token, user, isAdmin } = useAuth();
+  const { isAuthenticated, user, isAdmin } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [currentRoom, setCurrentRoom] = useState<string | null>(null);
@@ -48,19 +48,19 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // 1. Tải danh sách các cuộc hội thoại (dành cho Cán bộ / Admin)
   const fetchConversations = useCallback(async () => {
-    if (!token || !isAdmin) return;
+    if (!isAuthenticated || !isAdmin) return;
     try {
       const data = await chatApi.getConversations();
       setConversations(data);
     } catch (err) {
       console.warn('Lỗi tải danh sách hội thoại:', err);
     }
-  }, [token, isAdmin]);
+  }, [isAuthenticated, isAdmin]);
 
   // 2. Tải lịch sử tin nhắn từ database
   const fetchHistory = useCallback(
     async (roomId?: string) => {
-      if (!token) return;
+      if (!isAuthenticated) return;
       try {
         setLoadingHistory(true);
         const targetRoom = roomId !== undefined ? roomId : currentRoomRef.current || undefined;
@@ -74,7 +74,7 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setLoadingHistory(false);
       }
     },
-    [token]
+    [isAuthenticated]
   );
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // 3. Quản lý kết nối SignalR Hub duy nhất toàn ứng dụng
   useEffect(() => {
-    if (!token) {
+    if (!isAuthenticated) {
       if (connectionRef.current) {
         connectionRef.current.stop().catch(() => {});
         connectionRef.current = null;
@@ -117,7 +117,7 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl, {
-        accessTokenFactory: () => token,
+        withCredentials: true,
         skipNegotiation: false,
         transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling,
       })
@@ -286,7 +286,7 @@ export const SignalRProvider: React.FC<{ children: React.ReactNode }> = ({ child
         connection.stop().catch(() => {});
       }
     };
-  }, [token, hubUrl]);
+  }, [isAuthenticated, hubUrl]);
 
   // 4. Tham gia và rời phòng
   const joinRoom = useCallback(async (roomId: string) => {

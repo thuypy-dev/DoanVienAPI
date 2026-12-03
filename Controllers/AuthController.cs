@@ -1,5 +1,6 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using DoanVienAPI.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -25,17 +26,20 @@ namespace DoanVienAPI.Controllers
         private readonly IConfiguration _configuration;
         private readonly IEmailService _emailService;
         private readonly ILogger<AuthController> _logger;
+        private readonly IWebHostEnvironment _env;
 
         public AuthController(
             AppDbContext context, 
             IConfiguration configuration,
             IEmailService emailService,
-            ILogger<AuthController> logger)
+            ILogger<AuthController> logger,
+            IWebHostEnvironment env)
         {
             _context = context;
             _configuration = configuration;
             _emailService = emailService;
             _logger = logger;
+            _env = env;
         }
 
         [HttpPost("login")]
@@ -64,8 +68,8 @@ namespace DoanVienAPI.Controllers
                 return Unauthorized("Mật khẩu không đúng.");
             }
 
-            // 3. Nếu đăng nhập đúng -> Tạo Token
-            var token = GenerateJwtToken(sinhVien);
+            // 3. Nếu đăng nhập đúng -> Tạo Access Token & Refresh Token + Set HttpOnly Cookies
+            var (token, refreshToken) = await IssueTokensAsync(sinhVien);
 
             var isCadre = (!string.IsNullOrEmpty(sinhVien.ChucVuDoan) && sinhVien.ChucVuDoan != "DoanVien") 
                           || string.Equals(sinhVien.MSSV, "admin", StringComparison.OrdinalIgnoreCase);
@@ -75,6 +79,7 @@ namespace DoanVienAPI.Controllers
             {
                 Message = "Đăng nhập thành công!",
                 Token = token,
+                RefreshToken = refreshToken,
                 HoTen = sinhVien.HoTen,
                 MSSV = sinhVien.MSSV,
                 Lop = sinhVien.Lop,
@@ -144,7 +149,7 @@ namespace DoanVienAPI.Controllers
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddHours(30),
+                Expires = DateTime.UtcNow.AddMinutes(30),
                 Issuer = jwtSettings["Issuer"],
                 Audience = jwtSettings["Audience"],
                 SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
@@ -398,13 +403,14 @@ namespace DoanVienAPI.Controllers
                 await _context.SaveChangesAsync();
             }
 
-            // Cấp JWT Token hệ thống
-            var token = GenerateJwtToken(sinhVien);
+            // Cấp Access Token & Refresh Token + Set HttpOnly Cookies
+            var (token, refreshToken) = await IssueTokensAsync(sinhVien);
 
             return Ok(new
             {
                 Message = "Đăng nhập bằng Google thành công!",
                 Token = token,
+                RefreshToken = refreshToken,
                 HoTen = sinhVien.HoTen,
                 MSSV = sinhVien.MSSV,
                 Lop = sinhVien.Lop,
@@ -424,6 +430,132 @@ namespace DoanVienAPI.Controllers
                 return name + "***@" + domain;
             }
             return name.Substring(0, 2) + new string('*', Math.Max(1, name.Length - 4)) + name.Substring(Math.Max(2, name.Length - 2)) + "@" + domain;
+        }
+
+        // ==========================================
+        // 6. LÀM MỚI ACCESS TOKEN (REFRESH TOKEN)
+        // ==========================================
+        [HttpPost("refresh")]
+        [AllowAnonymous]
+        [EnableRateLimiting("AuthPolicy")]
+        public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest? model = null)
+        {
+            var rawRefreshToken = Request.Cookies["refresh_token"];
+            if (string.IsNullOrWhiteSpace(rawRefreshToken))
+            {
+                rawRefreshToken = model?.RefreshToken;
+            }
+
+            if (string.IsNullOrWhiteSpace(rawRefreshToken))
+            {
+                return Unauthorized(new { message = "Thiếu Refresh Token." });
+            }
+
+            var tokenHash = HashToken(rawRefreshToken);
+            var storedToken = await _context.RefreshTokens
+                .Include(r => r.SinhVien)
+                .FirstOrDefaultAsync(r => r.TokenHash == tokenHash);
+
+            if (storedToken == null || storedToken.RevokedAt != null || storedToken.ExpiresAt <= DateTime.UtcNow)
+            {
+                ClearAuthCookies();
+                return Unauthorized(new { message = "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại." });
+            }
+
+            // Thu hồi token cũ (Token Rotation) và cấp cặp token mới
+            storedToken.RevokedAt = DateTime.UtcNow;
+            var (newAccessToken, newRefreshToken) = await IssueTokensAsync(storedToken.SinhVien);
+
+            return Ok(new
+            {
+                Message = "Làm mới phiên thành công!",
+                Token = newAccessToken,
+                RefreshToken = newRefreshToken
+            });
+        }
+
+        // ==========================================
+        // 7. ĐĂNG XUẤT & THU HỒI REFRESH TOKEN
+        // ==========================================
+        [HttpPost("logout")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Logout([FromBody] RefreshTokenRequest? model = null)
+        {
+            var rawRefreshToken = Request.Cookies["refresh_token"] ?? model?.RefreshToken;
+            if (!string.IsNullOrWhiteSpace(rawRefreshToken))
+            {
+                var tokenHash = HashToken(rawRefreshToken);
+                var storedToken = await _context.RefreshTokens
+                    .FirstOrDefaultAsync(r => r.TokenHash == tokenHash && r.RevokedAt == null);
+
+                if (storedToken != null)
+                {
+                    storedToken.RevokedAt = DateTime.UtcNow;
+                    await _context.SaveChangesAsync();
+                }
+            }
+
+            ClearAuthCookies();
+            return Ok(new { message = "Đăng xuất thành công." });
+        }
+
+        private async Task<(string accessToken, string refreshToken)> IssueTokensAsync(SinhVien user)
+        {
+            var accessToken = GenerateJwtToken(user);
+            var refreshToken = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+            _context.RefreshTokens.Add(new RefreshToken
+            {
+                SinhVienId = user.Id,
+                TokenHash = HashToken(refreshToken),
+                ExpiresAt = DateTime.UtcNow.AddDays(14),
+                CreatedAt = DateTime.UtcNow
+            });
+            await _context.SaveChangesAsync();
+
+            SetAuthCookies(accessToken, refreshToken);
+            return (accessToken, refreshToken);
+        }
+
+        private void SetAuthCookies(string accessToken, string refreshToken)
+        {
+            var isProd = !_env.IsDevelopment();
+
+            Response.Cookies.Append("access_token", accessToken, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = isProd,
+                SameSite = SameSiteMode.Lax,
+                Path = "/",
+                Expires = DateTimeOffset.UtcNow.AddMinutes(30)
+            });
+
+            Response.Cookies.Append("refresh_token", refreshToken, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = isProd,
+                SameSite = SameSiteMode.Lax,
+                Path = "/api",
+                Expires = DateTimeOffset.UtcNow.AddDays(14)
+            });
+        }
+
+        private void ClearAuthCookies()
+        {
+            var isProd = !_env.IsDevelopment();
+            Response.Cookies.Delete("access_token", new CookieOptions { HttpOnly = true, Secure = isProd, SameSite = SameSiteMode.Lax, Path = "/" });
+            Response.Cookies.Delete("refresh_token", new CookieOptions { HttpOnly = true, Secure = isProd, SameSite = SameSiteMode.Lax, Path = "/api" });
+        }
+
+        private static string HashToken(string token)
+        {
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+            return Convert.ToHexString(bytes);
+        }
+
+        public class RefreshTokenRequest
+        {
+            public string? RefreshToken { get; set; }
         }
 
     }

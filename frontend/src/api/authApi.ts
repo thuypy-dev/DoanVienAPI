@@ -61,4 +61,16 @@ export const authApi = {
     });
     return response.data;
   },
+
+  // 6. Làm mới Access Token bằng Refresh Token cookie
+  refresh: async () => {
+    const response = await axiosClient.post('/Auth/refresh');
+    return response.data;
+  },
+
+  // 7. Đăng xuất và thu hồi Refresh Token
+  logout: async () => {
+    const response = await axiosClient.post('/Auth/logout');
+    return response.data;
+  },
 };
