@@ -91,10 +91,13 @@ namespace DoanVienAPI.Hubs
         {
             var targetRoom = string.IsNullOrWhiteSpace(roomId) ? (receiver != null ? $"room_{receiver}" : null) : roomId;
 
-            // Nếu là gửi cho Bot hoặc phòng Bot
-            if (string.Equals(receiver, "BOT", StringComparison.OrdinalIgnoreCase) ||
-                targetRoom?.ToLower().Contains("bot") == true ||
-                message.Trim().StartsWith("@bot", StringComparison.OrdinalIgnoreCase))
+            var isAdmin = IsAdminUser(user);
+            var isMentioningBot = message.Trim().StartsWith("@bot", StringComparison.OrdinalIgnoreCase);
+
+            // Chỉ gọi AI Bot khi người gửi là Sinh viên trong phòng Bot, hoặc có tag @bot
+            if (isMentioningBot ||
+                (!isAdmin && (string.Equals(receiver, "BOT", StringComparison.OrdinalIgnoreCase) ||
+                              targetRoom?.ToLower().Contains("bot") == true)))
             {
                 var cleanQuestion = message
                     .Replace("@bot", "", StringComparison.OrdinalIgnoreCase)
@@ -104,7 +107,7 @@ namespace DoanVienAPI.Hubs
                 return;
             }
 
-            var senderType = IsAdminUser(user) ? "Admin" : "Student";
+            var senderType = isAdmin ? "Admin" : "Student";
 
             var chatMsg = new ChatMessage
             {
